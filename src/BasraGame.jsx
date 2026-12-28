@@ -371,28 +371,33 @@ function Mesob({ style }) {
   );
 }
 
-// Buna: Ethiopian coffee in a sini, the small cup without a handle
+// Buna: Ethiopian coffee in a sini (a small cup without a handle), seen from above like the table
+const SINI_DIAMONDS = Array.from({ length: 14 }, (_, i) => (i * 360) / 14);
 function BunaCup({ style, delay = 0 }) {
   return (
-    <svg aria-hidden="true" viewBox="0 0 64 74" className="absolute pointer-events-none"
-      style={{ width: "clamp(36px, min(14vw, 8dvh), 66px)", overflow: "visible", ...style }}>
-      <ellipse cx="33" cy="64" rx="31" ry="9.500" fill="#000" opacity=".38" />
-      <ellipse cx="32" cy="60" rx="30" ry="10" fill="#d9ccb0" /><ellipse cx="32" cy="58.500" rx="30" ry="10" fill={C.linen} />
-      <ellipse cx="32" cy="58.500" rx="25.500" ry="7.900" fill="none" stroke={C.thread} strokeWidth="2" />
-      <ellipse cx="32" cy="58.500" rx="14" ry="4.200" fill="#cdbd9b" />
-      <path d="M11 31C11 46 19 58 25 58.500Q32 60.500 39 58.500C45 58 53 46 53 31Z" fill={C.linen} />
-      <path d="M41 58C46 56 53 46 53 31H46C46 44 44 53 41 58Z" fill="#000" opacity=".11" />
-      <path d="M11.600 36.500Q32 47 52.400 36.500L50.600 43.500Q32 53.500 13.400 43.500Z" fill={C.leaf} />
-      {[[17, 42.200], [24.500, 44.700], [32, 45.500], [39.500, 44.700], [47, 42.200]].map(([x, y]) => (
-        <path key={x} d={`M${x} ${y - 3}L${x + 3} ${y}L${x} ${y + 3}L${x - 3} ${y}Z`} fill={C.straw} />
-      ))}
-      <ellipse cx="32" cy="31" rx="21" ry="7.600" fill="#fffdf6" /><ellipse cx="32" cy="31" rx="21" ry="7.600" fill="none" stroke={C.thread} strokeWidth="1.300" />
-      <ellipse cx="32" cy="32" rx="17.500" ry="5.600" fill="#2a120a" />
-      <path d="M17 31.500Q24 27.300 36 27.500Q25 29.500 19.500 34Z" fill="#8a5128" opacity=".75" />
-      {[[25, 0], [33, 0.900], [40, 1.700]].map(([x, d]) => (
-        <motion.path key={x} d={`M${x} 26q-4.500-5 0-10t0-10`} fill="none" stroke="#fff" strokeWidth="2.200" strokeLinecap="round"
-          initial={{ opacity: 0.25, y: 0 }} animate={{ opacity: [0, 0.5, 0], y: [3, -3, -9] }}
-          transition={{ duration: 3.400, delay: d + delay, repeat: Infinity, ease: "easeInOut" }} />
+    <svg aria-hidden="true" viewBox="-50 -50 100 100" className="absolute pointer-events-none"
+      style={{ width: "clamp(42px, min(16vw, 9dvh), 76px)", overflow: "visible", ...style }}>
+      <defs>
+        <radialGradient id="buna" cx="40%" cy="36%" r="70%"><stop offset="0" stopColor="#3a1a0b" /><stop offset=".8" stopColor="#2a1006" /><stop offset="1" stopColor="#4a2410" /></radialGradient>
+        <radialGradient id="saucer" cx="38%" cy="32%" r="78%"><stop offset="0" stopColor="#fffdf6" /><stop offset=".7" stopColor={C.linen} /><stop offset="1" stopColor="#d6c7a6" /></radialGradient>
+        <radialGradient id="steam"><stop offset="0" stopColor="#fff" stopOpacity=".34" /><stop offset="1" stopColor="#fff" stopOpacity="0" /></radialGradient>
+      </defs>
+      {/* saucer */}
+      <circle cx="3" cy="5" r="47" fill="#000" opacity=".3" />
+      <circle r="46" fill="url(#saucer)" /><circle r="44" fill="none" stroke={C.thread} strokeWidth="1.800" />
+      {SINI_DIAMONDS.map((a, i) => <path key={a} d="M0-41.500L3.800-36.800L0-32.100L-3.800-36.800Z" transform={`rotate(${a})`} fill={i % 2 ? C.thread : C.leaf} />)}
+      <circle r="30" fill="none" stroke={C.strawDark} strokeWidth="1" />
+      {/* cup: shadow on the saucer, rim, inner wall, coffee */}
+      <circle cx="2.500" cy="4" r="26.500" fill="#000" opacity=".28" />
+      <circle r="25.500" fill="#fffdf6" /><circle r="24.300" fill="none" stroke={C.leaf} strokeWidth="1.600" />
+      <circle r="22" fill="#d9ccb0" /><circle cx=".7" cy="1" r="20" fill="url(#buna)" />
+      <circle cx=".7" cy="1" r="18.900" fill="none" stroke="#a8652f" strokeWidth="1.300" opacity=".75" />
+      <path d="M-14.500-3A15 15 0 0 1-8.500-11.500" fill="none" stroke="#fff" strokeWidth="1.500" strokeLinecap="round" opacity=".45" />
+      {/* steam rising towards the viewer */}
+      {[[-3, 2, 0], [5, -3, 1.900]].map(([x, y, d]) => (
+        <motion.circle key={x} cx={x} cy={y} r="13" fill="url(#steam)" initial={{ opacity: 0, scale: 0.4 }}
+          animate={{ opacity: [0, 0.6, 0], scale: [0.4, 1.300, 2], x: [0, 3, 7], y: [0, -4, -9] }}
+          transition={{ duration: 3.800, delay: d + delay, repeat: Infinity, ease: "easeOut" }} />
       ))}
     </svg>
   );
@@ -1694,8 +1699,8 @@ export default function BasraGame() {
           <Mesob style={{ width: "100%", height: "100%" }} />
         </div>
         {/* One cup of buna on each player's side */}
-        <BunaCup style={{ top: "clamp(-46px, -5.500dvh, -26px)", left: "calc(50% - min(116vw, 66dvh) * .34)" }} />
-        <BunaCup delay={0.6} style={{ bottom: 2, right: "calc(50% - min(116vw, 66dvh) * .34)" }} />
+        <BunaCup style={{ top: "clamp(-22px, -2.500dvh, -12px)", left: "calc(50% - min(116vw, 66dvh) * .33)" }} />
+        <BunaCup delay={0.6} style={{ bottom: 2, right: "calc(50% - min(116vw, 66dvh) * .33)" }} />
         <motion.div animate={{ opacity: play || basraPopup.show ? 0.12 : 1 }} transition={{ duration: 0.15 }}
           className="relative flex flex-wrap gap-1.5 sm:gap-2.5 justify-center items-center" style={{ maxWidth: 560 }}>
           {game.tableCards.length === 0 && !play && <div className="text-sm font-bold" style={{ color: "rgba(251,245,230,.75)" }}>השולחן ריק</div>}
