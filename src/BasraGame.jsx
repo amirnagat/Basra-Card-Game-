@@ -1,5 +1,7 @@
 import { useState, useEffect, useCallback, useRef } from "react";
-import { motion, AnimatePresence } from "framer-motion";
+import { motion, AnimatePresence, MotionConfig } from "framer-motion";
+import "@fontsource/suez-one";
+import "@fontsource-variable/assistant";
 import { RefreshCw, Info, X, Flame, Eye, EyeOff, Users, Monitor, ChevronLeft, Menu } from "lucide-react";
 
 // ═══════════════════════════════════════════════════════════════════════════════
@@ -93,194 +95,6 @@ function playPassDevice(ctx) {
       o.connect(g); g.connect(ctx.destination); o.start(t); o.stop(t + 0.28);
     });
   } catch {}
-}
-
-// ═══════════════════════════════════════════════════════════════════════════════
-// ETHIOPIAN ORNAMENTAL BACKGROUND
-// ═══════════════════════════════════════════════════════════════════════════════
-
-// Single tile: 8-pointed star rosette — core motif of Ethiopian geometric art
-// (Lalibela church ceilings, habesha textiles, timket processional shields)
-function EthiopianTile({ x, y, size, opacity }) {
-  const s = size / 2;
-  const r1 = s * 0.44;   // outer star radius
-  const r2 = s * 0.18;   // inner star radius
-  const r3 = s * 0.30;   // ring radius
-  const r4 = s * 0.10;   // center dot
-  // 8-pointed star path
-  const starPts = [];
-  for (let i = 0; i < 16; i++) {
-    const angle = (i * Math.PI) / 8 - Math.PI / 2;
-    const r = i % 2 === 0 ? r1 : r2;
-    starPts.push(`${x + r * Math.cos(angle)},${y + r * Math.sin(angle)}`);
-  }
-  const star = `M${starPts.join("L")}Z`;
-
-  // Diamond cross inset
-  const dc = s * 0.24;
-  const diamond = `M${x},${y - dc} L${x + dc * 0.5},${y} L${x},${y + dc} L${x - dc * 0.5},${y}Z`;
-
-  return (
-    <g opacity={opacity} fill="none">
-      {/* Outer decorative ring */}
-      <circle cx={x} cy={y} r={r3} stroke="#d4af37" strokeWidth="0.5" />
-      {/* 8-pointed star */}
-      <path d={star} stroke="#d4af37" strokeWidth="0.6" />
-      {/* Diamond overlay */}
-      <path d={diamond} stroke="#c8922a" strokeWidth="0.5" />
-      {/* Center dot */}
-      <circle cx={x} cy={y} r={r4} fill="#d4af37" />
-      {/* Corner accent dots at star tips */}
-      {[0, 1, 2, 3].map(i => {
-        const a = (i * Math.PI) / 2;
-        return <circle key={i} cx={x + r1 * Math.cos(a)} cy={y + r1 * Math.sin(a)} r={s * 0.025} fill="#d4af37" />;
-      })}
-    </g>
-  );
-}
-
-// Interlocking cross motif — Ethiopian Orthodox cross geometry
-function EthiopianCross({ x, y, size, opacity }) {
-  const s = size;
-  const arm = s * 0.38;
-  const w = s * 0.13;
-  const notch = s * 0.06;
-  // Cross with flared ends
-  const path = `
-    M${x - w},${y - arm + notch} L${x - w + notch},${y - arm}
-    L${x - notch},${y - arm} L${x},${y - arm - notch}
-    L${x + notch},${y - arm} L${x + w - notch},${y - arm}
-    L${x + w},${y - arm + notch} L${x + w},${y - w}
-    L${x + arm - notch},${y - w} L${x + arm},${y - w + notch}
-    L${x + arm},${y + w - notch} L${x + arm - notch},${y + w}
-    L${x + w},${y + w} L${x + w},${y + arm - notch}
-    L${x + w - notch},${y + arm} L${x - w + notch},${y + arm}
-    L${x - w},${y + arm - notch} L${x - w},${y + w}
-    L${x - arm + notch},${y + w} L${x - arm},${y + w - notch}
-    L${x - arm},${y - w + notch} L${x - arm + notch},${y - w}
-    L${x - w},${y - w} Z
-  `;
-  return (
-    <g opacity={opacity}>
-      <path d={path} fill="none" stroke="#d4af37" strokeWidth="0.55" />
-      <circle cx={x} cy={y} r={s * 0.07} fill="#c8922a" opacity="0.7" />
-    </g>
-  );
-}
-
-// Border band: repeating chevron / zigzag — habesha woven textile pattern
-function EthiopianBorder({ y, width, height, opacity }) {
-  const unit = 18;
-  const cols = Math.ceil(width / unit) + 2;
-  const pts = [];
-  for (let i = 0; i <= cols; i++) {
-    pts.push(`${i * unit},${y + (i % 2 === 0 ? 0 : height)}`);
-  }
-  const zigzag = `M${pts.join("L")}`;
-  // Second mirror strip
-  const pts2 = [];
-  for (let i = 0; i <= cols; i++) {
-    pts2.push(`${i * unit},${y + height + (i % 2 === 0 ? height : 0)}`);
-  }
-  return (
-    <g opacity={opacity} fill="none" stroke="#d4af37" strokeWidth="0.6">
-      <path d={zigzag} />
-      <path d={`M${pts2.join("L")}`} />
-    </g>
-  );
-}
-
-// Full background: tiled rosettes + crosses + borders
-function EthiopianBackground({ forMenu = false }) {
-  const tileSize = 90;
-  const cols = 8, rows = 14;
-  const tiles = [];
-  for (let row = 0; row < rows; row++) {
-    for (let col = 0; col < cols; col++) {
-      const cx = col * tileSize + tileSize / 2;
-      const cy = row * tileSize + tileSize / 2;
-      const isEven = (row + col) % 2 === 0;
-      tiles.push({ id: `${row}-${col}`, cx, cy, isEven });
-    }
-  }
-
-  const crossPositions = [
-    { x: 45, y: 45 }, { x: 135, y: 45 }, { x: 225, y: 45 }, { x: 315, y: 45 },
-    { x: 45, y: 135 }, { x: 225, y: 135 }, { x: 315, y: 135 },
-    { x: 90, y: 90 }, { x: 270, y: 90 },
-    // scatter more
-    { x: 180, y: 180 }, { x: 360, y: 180 }, { x: 90, y: 270 }, { x: 270, y: 270 },
-    { x: 45, y: 315 }, { x: 315, y: 315 },
-  ];
-
-  return (
-    <div className="fixed inset-0 pointer-events-none overflow-hidden" style={{ zIndex: 0 }}>
-      <svg
-        width="100%" height="100%"
-        viewBox="0 0 720 1200"
-        preserveAspectRatio="xMidYMid slice"
-        xmlns="http://www.w3.org/2000/svg"
-      >
-        {/* Tiled rosette grid */}
-        {tiles.map(t => (
-          <EthiopianTile
-            key={t.id}
-            x={t.cx} y={t.cy}
-            size={tileSize}
-            opacity={t.isEven ? 0.07 : 0.04}
-          />
-        ))}
-
-        {/* Cross motifs at alternating positions */}
-        {crossPositions.map((p, i) => (
-          <EthiopianCross
-            key={i}
-            x={p.x + 45} y={p.y + 45}
-            size={22}
-            opacity={0.06}
-          />
-        ))}
-
-        {/* Horizontal border bands */}
-        <EthiopianBorder y={0}   width={720} height={8}  opacity={0.12} />
-        <EthiopianBorder y={298} width={720} height={8}  opacity={0.09} />
-        <EthiopianBorder y={596} width={720} height={8}  opacity={0.09} />
-        <EthiopianBorder y={894} width={720} height={8}  opacity={0.07} />
-
-        {/* Corner ornament clusters */}
-        {[
-          [60, 60], [660, 60], [60, 1140], [660, 1140],
-          [360, 60], [360, 600], [360, 1140],
-        ].map(([cx, cy], i) => (
-          <EthiopianTile key={`corner-${i}`} x={cx} y={cy} size={50} opacity={0.13} />
-        ))}
-
-        {/* Diagonal lattice lines — subtle grid linking rosettes */}
-        {Array.from({ length: 20 }, (_, i) => (
-          <line
-            key={`dl-${i}`}
-            x1={i * 72 - 72} y1={0}
-            x2={i * 72 + 400} y2={1200}
-            stroke="#d4af37" strokeWidth="0.25" opacity="0.05"
-          />
-        ))}
-        {Array.from({ length: 20 }, (_, i) => (
-          <line
-            key={`dr-${i}`}
-            x1={i * 72 + 72} y1={0}
-            x2={i * 72 - 400} y2={1200}
-            stroke="#d4af37" strokeWidth="0.25" opacity="0.05"
-          />
-        ))}
-
-        {/* Outer frame border */}
-        <rect x="2" y="2" width="716" height="1196" fill="none"
-          stroke="#d4af37" strokeWidth="1.2" opacity="0.08" rx="0" />
-        <rect x="8" y="8" width="704" height="1184" fill="none"
-          stroke="#d4af37" strokeWidth="0.5" opacity="0.05" rx="0" />
-      </svg>
-    </div>
-  );
 }
 
 // ═══════════════════════════════════════════════════════════════════════════════
@@ -397,7 +211,7 @@ function cpuChooseCard(hand, tableCards, playerHand) {
   // ── OFFENSE ────────────────────────────────────────────────────────────────
   // Priority 1: CPU can make basra
   for (const card of hand) {
-    if (!isSpecialClear(card) && !["Q", "K"].includes(card.rank)) {
+    if (!isSpecialClear(card)) {
       const cap = bestCapture(card, tableCards);
       if (cap && cap.length === tableCards.length && tableCards.length > 0) return { card, capture: cap };
     }
@@ -420,7 +234,7 @@ function cpuChooseCard(hand, tableCards, playerHand) {
   // Check if player can make basra on next turn — if so, disrupt the table
   if (playerHand && tableCards.length > 0) {
     const playerCanBasra = playerHand.some(pc => {
-      if (isSpecialClear(pc) || ["Q", "K"].includes(pc.rank)) return false;
+      if (isSpecialClear(pc)) return false;
       const cap = bestCapture(pc, tableCards);
       return cap && cap.length === tableCards.length;
     });
@@ -455,6 +269,34 @@ function cpuChooseCard(hand, tableCards, playerHand) {
   return { card: [...hand].sort((a, b) => cardValue(a) - cardValue(b))[0], capture: null };
 }
 
+// ─── Scoring ───────────────────────────────────────────────────────────────────
+const WIN_SCORE = 52;
+const EMPTY_TOTALS = { aces: 0, jacks: 0, twoSpades: 0, tenDiamonds: 0, mostCards: 0, cards: 0 };
+
+// Adds one finished deck to a player's running totals (used by the end-screen breakdown)
+function addRoundTotals(totals, captured, opponentCaptured) {
+  return {
+    aces: totals.aces + captured.filter(isAce).length,
+    jacks: totals.jacks + captured.filter(isJack).length,
+    twoSpades: totals.twoSpades + (captured.some(is2Spades) ? 1 : 0),
+    tenDiamonds: totals.tenDiamonds + (captured.some(is10Diamonds) ? 1 : 0),
+    mostCards: totals.mostCards + (captured.length > opponentCaptured.length ? 1 : 0),
+    cards: totals.cards + captured.length,
+  };
+}
+
+// Points for the bonus cards captured so far in the current deck
+function bonusPoints(captured) {
+  return (captured.some(is2Spades) ? 2 : 0) + (captured.some(is10Diamonds) ? 3 : 0)
+    + captured.filter(isAce).length + captured.filter(isJack).length;
+}
+
+// Winner once a deck is finished. null = play another deck (nobody at 52, or a tie)
+function matchWinner(playerScore, cpuScore) {
+  if (Math.max(playerScore, cpuScore) < WIN_SCORE || playerScore === cpuScore) return null;
+  return playerScore > cpuScore ? "player" : "cpu";
+}
+
 // ═══════════════════════════════════════════════════════════════════════════════
 // GAME PHASES
 // ═══════════════════════════════════════════════════════════════════════════════
@@ -466,6 +308,239 @@ const PHASE = {
   GAME_END: "game_end",
 };
 const MODE = { VS_CPU: "vs_cpu", LOCAL_MP: "local_mp" };
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// VISUAL LANGUAGE — a mesob (woven Ethiopian table) and tibeb (woven dress borders)
+// ═══════════════════════════════════════════════════════════════════════════════
+const C = {
+  night: "#1a080c", wine: "#3a1119", panel: "#2b0d14", straw: "#e3ad4a", strawDark: "#b57a28",
+  thread: "#c22b38", leaf: "#17493a", linen: "#fbf5e6", ink: "#211820",
+};
+const DISPLAY = "'Suez One', 'Assistant Variable', serif";
+const NUMBERS = "'Assistant Variable', 'Segoe UI', sans-serif"; // Suez One's zero reads as the letter samekh
+const BODY = "'Assistant Variable', 'Segoe UI', Tahoma, sans-serif";
+const SCREEN_BG = `radial-gradient(ellipse 120% 75% at 50% 45%, ${C.wine} 0%, ${C.night} 100%)`;
+
+// Repeating woven diamond, used for borders and for the score strips
+const tibebTile = (a, b, bg) => `url("data:image/svg+xml,${encodeURIComponent(
+  `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 12' preserveAspectRatio='none'><rect width='24' height='12' fill='${bg}'/><path d='M12 0L23 6L12 12L1 6Z' fill='${a}'/><path d='M12 3.2L17.5 6L12 8.8L6.5 6Z' fill='${b}'/><path d='M0 0H4L0 2.4ZM24 0H20L24 2.4ZM0 12H4L0 9.6ZM24 12H20L24 9.6Z' fill='${b}'/></svg>`)}")`;
+const TIBEB = tibebTile(C.thread, C.straw, C.leaf);
+const TIBEB_DIM = tibebTile("#54222a", "#3b1119", "#46181f");
+
+function TibebBand({ height = 8 }) {
+  return <div aria-hidden="true" className="w-full shrink-0" style={{ height, backgroundImage: TIBEB, backgroundSize: `${height * 2}px 100%` }} />;
+}
+
+// Woven table seen from above. Pure geometry, drawn once.
+const MESOB = (() => {
+  const pt = (r, a) => `${(r * Math.cos(a)).toFixed(1)},${(r * Math.sin(a)).toFixed(1)}`;
+  const ring = (n, r1, r2, half) => Array.from({ length: n }, (_, i) => {
+    const a = (i * 2 * Math.PI) / n, d = (Math.PI / n) * half;
+    return { base: `M${pt(r1, a - d)}L${pt(r2, a)}L${pt(r1, a + d)}Z`, diamond: `M${pt(r1, a)}L${pt((r1 + r2) / 2, a + d)}L${pt(r2, a)}L${pt((r1 + r2) / 2, a - d)}Z` };
+  });
+  return {
+    outer: ring(40, 190, 170, 0.95).map(x => x.base).join(""),
+    mid: ring(32, 167, 141, 0.92).map(x => x.diamond).join(""),
+    midIn: ring(32, 160, 148, 0.45).map(x => x.diamond).join(""),
+    inner: ring(40, 121, 137, 0.95).map(x => x.base).join(""),
+    star: ring(16, 26, 62, 0.8).map(x => x.diamond).join(""),
+  };
+})();
+const MESOB_COILS = Array.from({ length: 38 }, (_, i) => 6 + i * 5);
+function Mesob({ style }) {
+  return (
+    <svg aria-hidden="true" viewBox="-204 -204 408 408" className="pointer-events-none"
+      style={{ filter: "drop-shadow(0 18px 30px rgba(0,0,0,.55))", ...style }}>
+      <defs>
+        <radialGradient id="mesobLight" cx="42%" cy="34%" r="75%">
+          <stop offset="0" stopColor="#fff" stopOpacity=".13" /><stop offset=".6" stopColor="#000" stopOpacity="0" />
+          <stop offset="1" stopColor="#000" stopOpacity=".42" />
+        </radialGradient>
+      </defs>
+      <circle r="202" fill={C.strawDark} /><circle r="196" fill={C.straw} />
+      <path d={MESOB.outer} fill={C.thread} />
+      <circle r="169" fill={C.ink} /><circle r="167" fill={C.straw} />
+      <path d={MESOB.mid} fill={C.leaf} /><path d={MESOB.midIn} fill={C.thread} />
+      <circle r="141" fill={C.ink} /><circle r="139" fill={C.straw} />
+      <path d={MESOB.inner} fill={C.thread} />
+      <circle r="120" fill={C.leaf} />
+      <path d={MESOB.star} fill={C.straw} opacity=".16" />
+      <g fill="none" stroke="#000" strokeOpacity=".17" strokeWidth="1.1">{MESOB_COILS.map(r => <circle key={r} r={r} />)}</g>
+      <circle r="202" fill="url(#mesobLight)" />
+    </svg>
+  );
+}
+
+// Buna: Ethiopian coffee in a sini, the small cup without a handle
+function BunaCup({ style, delay = 0 }) {
+  return (
+    <svg aria-hidden="true" viewBox="0 0 64 74" className="absolute pointer-events-none"
+      style={{ width: "clamp(36px, min(14vw, 8dvh), 66px)", overflow: "visible", ...style }}>
+      <ellipse cx="33" cy="64" rx="31" ry="9.500" fill="#000" opacity=".38" />
+      <ellipse cx="32" cy="60" rx="30" ry="10" fill="#d9ccb0" /><ellipse cx="32" cy="58.500" rx="30" ry="10" fill={C.linen} />
+      <ellipse cx="32" cy="58.500" rx="25.500" ry="7.900" fill="none" stroke={C.thread} strokeWidth="2" />
+      <ellipse cx="32" cy="58.500" rx="14" ry="4.200" fill="#cdbd9b" />
+      <path d="M11 31C11 46 19 58 25 58.500Q32 60.500 39 58.500C45 58 53 46 53 31Z" fill={C.linen} />
+      <path d="M41 58C46 56 53 46 53 31H46C46 44 44 53 41 58Z" fill="#000" opacity=".11" />
+      <path d="M11.600 36.500Q32 47 52.400 36.500L50.600 43.500Q32 53.500 13.400 43.500Z" fill={C.leaf} />
+      {[[17, 42.200], [24.500, 44.700], [32, 45.500], [39.500, 44.700], [47, 42.200]].map(([x, y]) => (
+        <path key={x} d={`M${x} ${y - 3}L${x + 3} ${y}L${x} ${y + 3}L${x - 3} ${y}Z`} fill={C.straw} />
+      ))}
+      <ellipse cx="32" cy="31" rx="21" ry="7.600" fill="#fffdf6" /><ellipse cx="32" cy="31" rx="21" ry="7.600" fill="none" stroke={C.thread} strokeWidth="1.300" />
+      <ellipse cx="32" cy="32" rx="17.500" ry="5.600" fill="#2a120a" />
+      <path d="M17 31.500Q24 27.300 36 27.500Q25 29.500 19.500 34Z" fill="#8a5128" opacity=".75" />
+      {[[25, 0], [33, 0.900], [40, 1.700]].map(([x, d]) => (
+        <motion.path key={x} d={`M${x} 26q-4.500-5 0-10t0-10`} fill="none" stroke="#fff" strokeWidth="2.200" strokeLinecap="round"
+          initial={{ opacity: 0.25, y: 0 }} animate={{ opacity: [0, 0.5, 0], y: [3, -3, -9] }}
+          transition={{ duration: 3.400, delay: d + delay, repeat: Infinity, ease: "easeInOut" }} />
+      ))}
+    </svg>
+  );
+}
+
+// Suits as shapes: phones may swap the text symbols for emoji
+const SUIT_PATH = {
+  "♥": "M12 21.5C5 15.6 2 12.3 2 8.3 2 5.2 4.4 3 7.2 3 9.2 3 11 4.1 12 6c1-1.9 2.8-3 4.8-3C19.6 3 22 5.2 22 8.3c0 4-3 7.3-10 13.2Z",
+  "♦": "M12 1.5 20.5 12 12 22.5 3.5 12Z",
+  "♠": "M12 1.8c1.3 3.4 9.5 7.3 9.5 12.6 0 2.8-2 4.6-4.4 4.6-1.6 0-2.9-.7-3.8-2 .2 2.2 1 3.8 2.6 5.2H8.100c1.600-1.400 2.400-3 2.600-5.200-.9 1.300-2.200 2-3.800 2-2.400 0-4.400-1.800-4.400-4.600C2.500 9.100 10.700 5.200 12 1.800Z",
+  "♣": "M12 2a4.700 4.700 0 0 1 3.900 7.300 4.700 4.700 0 1 1-2.700 7.900c.2 2 1 3.600 2.600 5H8.200c1.600-1.400 2.400-3 2.600-5a4.700 4.700 0 1 1-2.700-7.900A4.700 4.700 0 0 1 12 2Z",
+};
+const redSuits = new Set(["♥", "♦"]);
+const suitColor = (s) => (redSuits.has(s) ? "#bd1f2d" : C.ink);
+function Suit({ suit, size, style }) {
+  return <svg aria-hidden="true" viewBox="0 0 24 24" style={{ width: size, height: size, display: "block", ...style }}><path d={SUIT_PATH[suit]} fill={suitColor(suit)} /></svg>;
+}
+
+// Court portraits, after the large-eyed figures of Ethiopian painting
+function Portrait({ rank, suit }) {
+  const main = suitColor(suit), skin = "#94582f", gold = C.straw;
+  return (
+    <svg aria-hidden="true" viewBox="0 0 64 62" className="absolute bottom-0 left-0 pointer-events-none" style={{ width: "86%" }}>
+      {rank === "Q" && <path d="M32 3C15 3 13 20 13 34L8 62H56L51 34C51 20 49 3 32 3Z" fill="#fff" stroke={main} strokeWidth="1.6" />}
+      {rank === "J" && <><path d="M53 4V62" stroke={C.ink} strokeWidth="2" /><path d="M53 0 57 9 53 13 49 9Z" fill={gold} stroke={C.ink} strokeWidth=".8" /></>}
+      <path d="M9 62C10 48 20 44 32 44S54 48 55 62Z" fill={main} />
+      <path d="M26 44 32 57 38 44Z" fill={gold} />
+      <path d="M14 62 18 54 22 62 26 54 30 62 34 54 38 62 42 54 46 62 50 54 53 62Z" fill={gold} opacity=".9" />
+      <path d="M27 36H37V46Q32 51 27 46Z" fill="#7d4826" />
+      {rank !== "Q" && <path d="M19 24C17 9 47 9 45 24V28H19Z" fill={C.ink} />}
+      <ellipse cx="32" cy="27" rx="12" ry="15" fill={skin} />
+      {rank === "Q" && <path d="M19 29C18 13 25 10 32 10S46 13 45 29C42 21 37 17 32 14 27 17 22 21 19 29Z" fill={C.ink} />}
+      {rank === "K" && <path d="M20 28C20 45 26 48 32 48S44 45 44 28C42 34 38 34 32 34S22 34 20 28Z" fill={C.ink} />}
+      {[26.5, 37.5].map(x => <g key={x}>
+        <path d={`M${x - 4.6} 25.500Q${x} 20.800 ${x + 4.600} 25.500Q${x} 29.300 ${x - 4.600} 25.500Z`} fill="#fff" stroke={C.ink} strokeWidth=".9" />
+        <circle cx={x} cy="25.300" r="1.900" fill={C.ink} />
+        <path d={`M${x - 4.800} 21.300Q${x} 17.800 ${x + 4.800} 21.300`} fill="none" stroke={C.ink} strokeWidth="1.200" />
+      </g>)}
+      <path d="M32 24.500V31.500H34" fill="none" stroke={C.ink} strokeWidth="1" />
+      <path d="M28.500 36.300Q32 38.800 35.500 36.300" fill="none" stroke={rank === "K" ? "#d98b62" : "#5c1c18"} strokeWidth="1.700" strokeLinecap="round" />
+      {rank === "K" && <><path d="M17 17 15 2 23.500 8 32 0 40.500 8 49 2 47 17Z" fill={gold} stroke={C.ink} strokeWidth="1.200" /><path d="M18 14H46" stroke={main} strokeWidth="2.400" /><circle cx="32" cy="8" r="2.200" fill={main} /></>}
+      {rank === "Q" && <><path d="M21 14Q32 7 43 14" fill="none" stroke={gold} strokeWidth="2.600" /><circle cx="32" cy="11.500" r="2.200" fill={main} /><circle cx="19.500" cy="34" r="2.400" fill={gold} /><circle cx="44.500" cy="34" r="2.400" fill={gold} /></>}
+      {rank === "J" && <><path d="M19.500 17.500H44.500" stroke={gold} strokeWidth="3.600" /><path d="M19.500 17.500H44.500" stroke={main} strokeWidth="1.200" />
+        <circle cx="14" cy="52" r="11" fill={gold} stroke={C.ink} strokeWidth="1.400" /><circle cx="14" cy="52" r="6.500" fill={main} /><circle cx="14" cy="52" r="2.400" fill={gold} /></>}
+    </svg>
+  );
+}
+
+// Card widths fit both the screen's width and height; everything inside scales with the card
+const CARD_W = {
+  small: "clamp(26px, min(8.5vw, 5dvh), 44px)",
+  crowded: "clamp(36px, min(13vw, 7dvh), 68px)",
+  table: "clamp(42px, min(16vw, 8.8dvh), 82px)",
+  hand: "clamp(54px, min(21vw, 12.2dvh), 108px)",
+};
+const cardW = (k) => `calc(var(--w) * ${k})`;
+// What a card is worth, printed on the card itself
+const cardTag = (c) => is7Diamonds(c) ? "קומא" : is10Diamonds(c) ? "+3" : is2Spades(c) ? "+2" : isAce(c) || isJack(c) ? "+1" : null;
+
+function CardFace({ card, size = "table", selected, onClick, highlight }) {
+  const isCourt = ["J", "Q", "K"].includes(card.rank), tag = cardTag(card);
+  return (
+    <div onClick={onClick} role={onClick ? "button" : "img"} tabIndex={onClick ? 0 : undefined}
+      aria-label={`${card.rank}${card.suit}`}
+      onKeyDown={onClick ? (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onClick(); } } : undefined}
+      className={`card-face relative select-none overflow-hidden ${onClick ? "cursor-pointer" : "cursor-default"}`}
+      style={{
+        "--w": CARD_W[size], width: "var(--w)", height: cardW(1.42), borderRadius: cardW(0.11),
+        background: `linear-gradient(160deg, #fffdf6, ${C.linen} 60%, #efe4cb)`,
+        boxShadow: selected || highlight
+          ? `0 0 0 2.5px ${C.straw}, 0 6px 16px rgba(0,0,0,.5)`
+          : "0 0 0 1px rgba(60,30,10,.35), 0 4px 10px rgba(0,0,0,.42)",
+        transition: "box-shadow .15s",
+      }}>
+      {isCourt ? <Portrait rank={card.rank} suit={card.suit} />
+        : <Suit suit={card.suit} size={cardW(0.56)} style={{ position: "absolute", left: cardW(0.09), bottom: cardW(0.09) }} />}
+      <div className="absolute flex flex-col items-center" style={{ top: cardW(0.05), right: cardW(0.07) }}>
+        <span style={{ fontFamily: NUMBERS, fontWeight: 800, fontSize: cardW(0.46), lineHeight: 0.9, color: suitColor(card.suit), letterSpacing: card.rank === "10" ? "-0.06em" : 0,
+          textShadow: isCourt ? `0 0 3px ${C.linen}, 0 0 3px ${C.linen}` : "none" }}>{card.rank}</span>
+        <Suit suit={card.suit} size={cardW(0.2)} />
+      </div>
+      {tag && <span dir="ltr" className="absolute font-extrabold" style={{ top: cardW(0.06), left: cardW(0.07), fontSize: cardW(0.2), lineHeight: 1.1, color: "#8a5510" }}>{tag}</span>}
+    </div>
+  );
+}
+function CardBack({ size = "hand" }) {
+  return (
+    <div style={{ "--w": CARD_W[size], width: "var(--w)", height: cardW(1.42), borderRadius: cardW(0.11), padding: cardW(0.07), background: C.linen, boxShadow: "0 3px 8px rgba(0,0,0,.45)" }}>
+      <div className="w-full h-full" style={{ borderRadius: cardW(0.06), backgroundImage: TIBEB, backgroundSize: `${cardW(0.43)} ${cardW(0.215)}` }} />
+    </div>
+  );
+}
+
+// ─── Player panel: score, progress to 52, turn and clock ───────────────────────
+function PlayerPanel({ label, score, captured, opponentCards, basras, streak, active, status, timeLeft, showTime }) {
+  const aces = captured.filter(isAce).length, jacks = captured.filter(isJack).length;
+  const extras = [basras > 0 && `בסרה ‎×${basras}`, aces > 0 && `A×${aces}`, jacks > 0 && `J×${jacks}`,
+    captured.some(is2Spades) && "2♠", captured.some(is10Diamonds) && "10♦"].filter(Boolean);
+  const left = 100 - Math.min(100, (score / WIN_SCORE) * 100);
+  return (
+    <div data-panel className="w-full mx-auto flex items-center gap-3 px-3 py-1.5 transition-all duration-300"
+      style={{ maxWidth: 620, borderRadius: 14, background: active ? "#4d2019" : C.panel, boxShadow: active ? `inset 0 0 0 1.5px ${C.straw}` : "inset 0 0 0 1px rgba(255,255,255,.07)" }}>
+      <motion.div key={score} initial={{ scale: 1.35 }} animate={{ scale: 1 }} transition={{ type: "spring", stiffness: 300, damping: 14 }}
+        className="text-center shrink-0" style={{ fontFamily: NUMBERS, fontWeight: 800, fontSize: 36, lineHeight: 1, minWidth: 42, color: active ? C.straw : C.linen }}>{score}</motion.div>
+      <div className="flex-1 min-w-0">
+        <div className="flex items-baseline gap-2 whitespace-nowrap" style={{ color: C.linen }}>
+          <span className="text-sm font-bold">{label}</span>
+          {status && <span className="text-sm font-bold" style={{ color: C.straw }}>{status}</span>}
+          {streak >= 2 && <StreakMeter streak={streak} small />}
+          <span className="mr-auto text-xs" style={{ color: captured.length > opponentCards ? "#8fd6ae" : "rgba(251,245,230,.7)" }}>
+            {captured.length} קלפים{captured.length > opponentCards && " (מוביל ‎+6)"}
+          </span>
+        </div>
+        <div className="relative my-1" role="progressbar" aria-label={`${label}: ניקוד`} aria-valuenow={score} aria-valuemax={WIN_SCORE}
+          style={{ height: 11, borderRadius: 3, overflow: "hidden", backgroundImage: TIBEB_DIM, backgroundSize: `${100 / 13}% 100%` }}>
+          <div className="absolute inset-0" style={{ backgroundImage: TIBEB, backgroundSize: `${100 / 13}% 100%`, clipPath: `inset(0 0 0 ${left}%)`, transition: "clip-path .7s cubic-bezier(.2,.8,.2,1)" }} />
+        </div>
+        <div className="flex justify-between text-xs leading-none" style={{ color: "rgba(251,245,230,.62)", minHeight: 12 }}>
+          <span dir="rtl">{extras.map(x => <bdi key={x} style={{ marginInlineEnd: 8 }}>{x}</bdi>)}</span><span>יעד 52</span>
+        </div>
+      </div>
+      <div className="shrink-0" style={{ width: 42 }}>{showTime && <CountdownRing timeLeft={timeLeft} total={30} />}</div>
+    </div>
+  );
+}
+
+// ─── Shows what was just played and what it took, then sends it to the winner ──
+function PlayedOverlay({ play }) {
+  return (
+    <AnimatePresence>
+      {play && (
+        <motion.div key={play.id} className="absolute inset-0 z-20 flex flex-col items-center justify-center gap-2 pointer-events-none"
+          initial={{ opacity: 0, scale: 0.85, y: play.isPlayer ? 70 : -70 }} animate={{ opacity: 1, scale: 1, y: 0, transition: { duration: 0.22 } }}
+          exit={{ opacity: 0, scale: 0.35, y: play.isPlayer ? 190 : -190, transition: { duration: 0.32, ease: "easeIn" } }}>
+          <div className="flex items-center justify-center">
+            {play.captured.slice(0, 7).map((c, i) => (
+              <div key={c.id} style={{ marginInlineStart: i ? "-22px" : 0, transform: `rotate(${(i - (Math.min(play.captured.length, 7) - 1) / 2) * 5}deg)` }}><CardFace card={c} size="crowded" /></div>
+            ))}
+            <div style={{ marginInlineStart: 10 }}><CardFace card={play.card} size="table" highlight /></div>
+          </div>
+          <div className="px-3 py-1 text-sm font-bold" style={{ background: C.night, color: C.linen, borderRadius: 8 }}>
+            {play.label} {play.captured.length === 1 ? "קלף אחד" : `${play.captured.length} קלפים`} עם <bdi>{play.card.rank}</bdi>
+          </div>
+        </motion.div>
+      )}
+    </AnimatePresence>
+  );
+}
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // VISUAL COMPONENTS
@@ -531,7 +606,7 @@ function ScreenShake({ shake, children }) {
     <motion.div
       animate={shakeAnim}
       transition={shake ? { duration: 0.55, ease: "easeOut" } : { duration: 0 }}
-      style={{ width: "100%", height: "100%" }}>
+      className="flex flex-col flex-1 min-h-0 w-full">
       {children}
     </motion.div>
   );
@@ -540,20 +615,20 @@ function ScreenShake({ shake, children }) {
 // ─── Basra Pop Announcement ───────────────────────────────────────────────────
 function BasraPopup({ show, isPlayer, streak, is7D, p2Label }) {
   const double = streak >= 2;
-  const mainWord = is7D ? "קומא!" : (double ? `בסרה ×${streak}!` : "בסרה!");
-  const color = is7D ? "#b44fff" : (double ? "#ff6000" : "#d4af37");
+  const mainWord = is7D ? "קומא!" : (double ? `בסרה ‎×${streak}!` : "בסרה!");
+  const color = is7D ? "#fbf5e6" : (double ? "#ff6000" : "#e3ad4a");
   const shadow = is7D
-    ? "0 0 40px rgba(180,79,255,0.9), 0 4px 0 #4a007a, 0 8px 20px rgba(0,0,0,0.7)"
+    ? "0 0 34px rgba(194,43,56,0.95), 0 5px 0 #6d0f1a, 0 8px 20px rgba(0,0,0,0.7)"
     : double
     ? "0 0 40px rgba(255,96,0,0.9), 0 4px 0 #7a2d00, 0 8px 20px rgba(0,0,0,0.7)"
     : "0 0 30px rgba(212,175,55,0.9), 0 4px 0 #7a5c00, 0 8px 20px rgba(0,0,0,0.7)";
-  const stroke = is7D ? "2px #7700cc" : (double ? "2px #ff3d00" : "2px #a87d00");
+  const stroke = is7D ? "3px #c22b38" : (double ? "2px #ff3d00" : "2px #a87d00");
 
   return (
     <AnimatePresence>
       {show && (
         <motion.div
-          key={`basra-pop-${Date.now()}`}
+          key="basra-pop"
           initial={{ opacity: 0, scale: 0.2, y: 40 }}
           animate={{ opacity: 1, scale: 1, y: 0,
             transition: { type: "spring", stiffness: 420, damping: 18 } }}
@@ -566,15 +641,15 @@ function BasraPopup({ show, isPlayer, streak, is7D, p2Label }) {
               <motion.div
                 initial={{ opacity: 0, y: -10 }}
                 animate={{ opacity: 1, y: 0, transition: { delay: 0.05 } }}
-                style={{ fontSize: 16, color: "rgba(255,255,255,0.6)", marginBottom: 6, fontWeight: 600, letterSpacing: "0.08em" }}>
-                {p2Label || "מחשב"} עשה
+                style={{ fontSize: 20, color: "#fbf5e6", textShadow: "0 2px 6px #000", marginBottom: 6, fontWeight: 600, letterSpacing: "0.08em" }}>
+                {p2Label === "שחקן 2" ? p2Label : "המחשב"} עשה
               </motion.div>
             )}
             <motion.div
               animate={{ rotate: [-3, 3, -2, 2, 0] }}
               transition={{ duration: 0.4, delay: 0.05 }}
               style={{
-                fontFamily: "'Impact', 'Arial Black', sans-serif",
+                fontFamily: "'Suez One', serif",
                 fontSize: (double || is7D) ? "clamp(64px, 18vw, 96px)" : "clamp(52px, 15vw, 80px)",
                 fontWeight: 900,
                 letterSpacing: "0.04em",
@@ -596,8 +671,8 @@ function BasraPopup({ show, isPlayer, streak, is7D, p2Label }) {
             <motion.div
               initial={{ opacity: 0, y: 8 }}
               animate={{ opacity: 1, y: 0, transition: { delay: 0.22 } }}
-              style={{ fontSize: 18, color: "rgba(255,255,255,0.7)", marginTop: 8, fontWeight: 600 }}>
-              +10 נקודות
+              style={{ fontSize: 20, color: "#fbf5e6", textShadow: "0 2px 6px #000", marginTop: 8, fontWeight: 600 }}>
+              ‎+10 נקודות
             </motion.div>
           </div>
         </motion.div>
@@ -609,78 +684,7 @@ function BasraPopup({ show, isPlayer, streak, is7D, p2Label }) {
 // ─── Dealing animation: cards fly from deck position ─────────────────────────
 // Each card in the hand receives a staggered "fly-in from deck" animation
 // The deck is visually at bottom-left of the table area; we simulate origin from there
-function DealingCard({ card, index, total, small, fromDeck = false, children }) {
-  // Each card flies in from the deck corner with a random slight rotation
-  const rot = (index - total / 2) * 3;
-  return (
-    <motion.div
-      key={card.id}
-      initial={fromDeck ? {
-        opacity: 0,
-        x: -120 + Math.random() * 20,
-        y: -80 + Math.random() * 20,
-        scale: 0.5,
-        rotate: rot - 15,
-      } : { opacity: 0, y: 30, scale: 0.7 }}
-      animate={{
-        opacity: 1, x: 0, y: 0, scale: 1, rotate: 0,
-        transition: {
-          delay: index * 0.10,
-          type: "spring", stiffness: 280, damping: 22,
-        }
-      }}
-      exit={{ opacity: 0, x: -60, scale: 0.45, transition: { duration: 0.25 } }}>
-      {children}
-    </motion.div>
-  );
-}
 
-// ─── Sweep overlay: Jack/7♦ collects all table cards to center then sweeps ─
-function SweepOverlay({ cards, show, isPlayer, onDone }) {
-  useEffect(() => {
-    if (!show || !cards.length) return;
-    // After gather (0.4s) + sweep (0.3s) = 0.7s total, then notify done
-    const t = setTimeout(onDone, 720);
-    return () => clearTimeout(t);
-  }, [show, cards.length, onDone]);
-
-  if (!show || !cards.length) return null;
-
-  return (
-    <div className="fixed inset-0 pointer-events-none z-40 flex items-center justify-center">
-      <AnimatePresence>
-        {cards.map((card, i) => {
-          const isRed = redSuits.has(card.suit);
-          return (
-            <motion.div
-              key={card.id}
-              initial={{ opacity: 1, x: (i - cards.length / 2) * 48, y: (i % 2 === 0 ? -20 : 20), scale: 1, rotate: (i - cards.length / 2) * 8 }}
-              animate={[
-                // Phase 1: gather to center (400ms)
-                { x: 0, y: 0, scale: 0.95, rotate: 0, transition: { duration: 0.35, ease: [0.4, 0, 0.2, 1], delay: i * 0.04 } },
-                // Phase 2: fly to capture pile (300ms after gather)
-                { x: isPlayer ? 160 : -160, y: isPlayer ? 200 : -200, scale: 0.3, opacity: 0, rotate: isPlayer ? 25 : -25, transition: { duration: 0.3, ease: "easeIn", delay: 0.4 } },
-              ]}
-              style={{
-                position: "absolute",
-                width: 64, height: 96,
-                borderRadius: 8,
-                border: "2px solid rgba(255,255,255,0.2)",
-                background: "linear-gradient(135deg,#fff 0%,#f0f0f0 100%)",
-                display: "flex", alignItems: "center", justifyContent: "center",
-                fontSize: 24,
-                color: isRed ? "#dc2626" : "#1e293b",
-                boxShadow: "0 8px 24px rgba(0,0,0,0.5)",
-                fontWeight: "bold",
-              }}>
-              {card.suit}
-            </motion.div>
-          );
-        })}
-      </AnimatePresence>
-    </div>
-  );
-}
 
 function StreakMeter({ streak, small }) {
   const max = 5, active = Math.min(streak, max);
@@ -707,149 +711,7 @@ function StreakMeter({ streak, small }) {
   );
 }
 
-const redSuits = new Set(["♥", "♦"]);
 
-// Face card center illustrations — same symbol per rank regardless of suit
-const FACE_ART = {
-  K: "♔",
-  Q: "♕",
-  J: "♘",
-};
-
-function CardFace({ card, small, selected, onClick, highlight }) {
-  const isRed = redSuits.has(card.suit);
-  const faceArt = FACE_ART[card.rank];
-
-  return (
-    <div onClick={onClick}
-      className={`relative rounded-lg select-none flex flex-col justify-between shadow-lg border-2 transition-all duration-150 overflow-hidden
-        ${selected ? "border-yellow-400 scale-110 shadow-yellow-400/60 shadow-xl" : highlight ? "border-yellow-400/50" : "border-white/20"}
-        ${onClick ? "cursor-pointer" : "cursor-default"}`}
-      style={{
-        background: "linear-gradient(135deg, #fff 0%, #f0f0f0 100%)",
-        width: small ? "clamp(36px, 9vw, 48px)" : "clamp(44px, 11vw, 60px)",
-        height: small ? "clamp(50px, 12vw, 64px)" : "clamp(62px, 15vw, 88px)",
-        padding: "clamp(2px, 0.5vw, 4px)",
-      }}>
-      {/* Top-left rank + suit */}
-      <div className={`font-bold leading-none ${isRed ? "text-red-600" : "text-slate-900"}`}
-        style={{ fontSize: "clamp(10px, 2.8vw, 13px)" }}>
-        <div style={{ lineHeight: 1 }}>{card.rank}</div>
-        <div style={{ lineHeight: 1, fontSize: "clamp(9px, 2.2vw, 11px)" }}>{card.suit}</div>
-      </div>
-      {/* Center — face card art or suit symbol */}
-      {faceArt ? (
-        <div className="flex items-center justify-center"
-          style={{
-            fontSize: small ? "clamp(10px, 2.5vw, 16px)" : "clamp(14px, 3.5vw, 24px)",
-            color: isRed ? "#b91c1c" : "#1e1b4b",
-            lineHeight: 1,
-          }}>
-          {faceArt}
-        </div>
-      ) : (
-        <div className={`text-center font-bold ${isRed ? "text-red-500" : "text-slate-800"}`}
-          style={{ fontSize: small ? "clamp(8px, 2vw, 14px)" : "clamp(11px, 2.8vw, 18px)" }}>
-          {card.suit}
-        </div>
-      )}
-      {/* Bottom rank + suit (rotated) */}
-      <div className={`font-bold leading-none rotate-180 self-end ${isRed ? "text-red-600" : "text-slate-900"}`}
-        style={{ fontSize: "clamp(10px, 2.8vw, 13px)" }}>
-        <div style={{ lineHeight: 1 }}>{card.rank}</div>
-        <div style={{ lineHeight: 1, fontSize: "clamp(9px, 2.2vw, 11px)" }}>{card.suit}</div>
-      </div>
-      {(is2Spades(card) || is10Diamonds(card) || is7Diamonds(card) || isAce(card) || isJack(card)) && (
-        <div className="absolute -top-1 -right-1 w-2 h-2 rounded-full bg-yellow-400 border border-yellow-600" />
-      )}
-    </div>
-  );
-}
-function CardBack({ small }) {
-  return (
-    <div
-      className="rounded-lg border-2 border-white/20 shadow-lg"
-      style={{
-        width: small ? "clamp(36px, 9vw, 48px)" : "clamp(44px, 11vw, 60px)",
-        height: small ? "clamp(50px, 12vw, 64px)" : "clamp(62px, 15vw, 88px)",
-        background: "linear-gradient(135deg, #1a237e 0%, #283593 50%, #1a237e 100%)",
-      }}>
-      <div className="w-full h-full rounded-md m-0.5 border border-blue-300/30"
-        style={{ background: "repeating-linear-gradient(45deg,transparent,transparent 3px,rgba(255,255,255,0.05) 3px,rgba(255,255,255,0.05) 6px)" }} />
-    </div>
-  );
-}
-
-function ScoreBadge({ label, score, cards, isActive, basras, captured, opponentCards }) {
-  // Live bonus preview
-  const has2S = captured?.some(is2Spades);
-  const has10D = captured?.some(is10Diamonds);
-  const aces = captured?.filter(isAce).length ?? 0;
-  const jacks = captured?.filter(isJack).length ?? 0;
-  const isLeading = opponentCards !== undefined && cards > opponentCards;
-  const isTied = opponentCards !== undefined && cards === opponentCards;
-
-  return (
-    <motion.div
-      animate={isActive ? { boxShadow: ["0 0 0px rgba(212,175,55,0)", "0 0 16px rgba(212,175,55,0.4)", "0 0 0px rgba(212,175,55,0)"] } : { boxShadow: "none" }}
-      transition={isActive ? { repeat: Infinity, duration: 1.6 } : {}}
-      className={`flex-1 rounded-2xl border transition-all duration-300 overflow-hidden
-        ${isActive ? "border-yellow-400/60 bg-white/10" : "border-white/10 bg-white/5"}`}>
-
-      {/* Top: label + main score */}
-      <div className="flex items-start justify-between px-3 pt-2.5 pb-1.5">
-        <div className="flex flex-col items-start">
-          <div className="text-xs text-white/50 leading-none mb-1">{label}</div>
-          <motion.div
-            key={score}
-            initial={{ scale: 1.3, color: "#d4af37" }}
-            animate={{ scale: 1, color: "#ffffff" }}
-            transition={{ duration: 0.4, type: "spring" }}
-            className="text-3xl font-bold text-white leading-none">
-            {score}
-          </motion.div>
-          <div className="text-xs text-white/30 mt-0.5">נקודות</div>
-        </div>
-
-        {/* Right side: cards count + lead indicator */}
-        <div className="flex flex-col items-end gap-1 pt-0.5">
-          <div className="text-sm font-semibold text-white/70">{cards}</div>
-          <div className="text-xs text-white/30">קלפים</div>
-          {isLeading && (
-            <motion.div initial={{ opacity: 0, scale: 0.7 }} animate={{ opacity: 1, scale: 1 }}
-              className="text-xs px-1.5 py-0.5 rounded-full font-bold"
-              style={{ background: "rgba(34,197,94,0.2)", color: "#4ade80", border: "1px solid rgba(34,197,94,0.3)" }}>
-              מוביל +6
-            </motion.div>
-          )}
-          {isTied && opponentCards > 0 && (
-            <div className="text-xs text-white/30 px-1.5 py-0.5 rounded-full border border-white/10">שווה</div>
-          )}
-        </div>
-      </div>
-
-      {/* Divider */}
-      <div className="h-px mx-3" style={{ background: "rgba(255,255,255,0.06)" }} />
-
-      {/* Bottom: bonus breakdown */}
-      <div className="flex items-center gap-2 flex-wrap px-3 py-1.5">
-        {basras > 0 && (
-          <div className="flex items-center gap-0.5">
-            <Flame size={10} style={{ color: "#ff7700" }} />
-            <span className="text-xs text-orange-400">{basras}×10</span>
-          </div>
-        )}
-        {has2S && <div className="text-xs text-yellow-300/80">♠+2</div>}
-        {has10D && <div className="text-xs text-yellow-300/80">♦+3</div>}
-        {aces > 0 && <div className="text-xs text-yellow-300/80">A×{aces}</div>}
-        {jacks > 0 && <div className="text-xs text-yellow-300/80">J×{jacks}</div>}
-        {basras === 0 && !has2S && !has10D && aces === 0 && jacks === 0 && (
-          <div className="text-xs text-white/20">—</div>
-        )}
-      </div>
-    </motion.div>
-  );
-}
 
 function Toast({ message, emoji, big }) {
   return (
@@ -857,9 +719,9 @@ function Toast({ message, emoji, big }) {
       initial={{ opacity: 0, y: -50, scale: 0.65 }}
       animate={{ opacity: 1, y: 0, scale: 1, transition: { type: "spring", stiffness: 320, damping: 17 } }}
       exit={{ opacity: 0, y: -30, scale: 0.8, transition: { duration: 0.22 } }}
-      className={`fixed top-6 left-1/2 -translate-x-1/2 z-50 flex items-center gap-2 px-5 py-3 rounded-2xl shadow-2xl font-bold ${big ? "text-xl" : "text-base"}`}
+      className={`fixed top-6 inset-x-0 mx-auto w-fit max-w-[92vw] z-50 flex items-center gap-2 px-5 py-3 rounded-2xl shadow-2xl font-bold ${big ? "text-xl" : "text-base"}`}
       style={{
-        background: big ? "linear-gradient(135deg,#ff6000,#ffaa00,#ff6000)" : "linear-gradient(135deg,#d4af37,#f5d16e,#d4af37)",
+        background: big ? "linear-gradient(135deg,#ff6000,#ffaa00,#ff6000)" : "linear-gradient(135deg,#e3ad4a,#f5d16e,#e3ad4a)",
         color: "#1a1a1a",
         boxShadow: big ? "0 0 50px rgba(255,120,0,0.9),0 4px 24px rgba(0,0,0,0.5)" : "0 4px 20px rgba(0,0,0,0.4)",
       }}>
@@ -874,12 +736,12 @@ function CountdownRing({ timeLeft, total = 30 }) {
   const progress = Math.max(0, timeLeft / total);
   const offset = circ * (1 - progress);
   const critical = timeLeft <= 5, urgent = timeLeft <= 10;
-  const color = critical ? "#ef4444" : urgent ? "#f97316" : "#d4af37";
+  const color = critical ? "#ef4444" : urgent ? "#f97316" : "#e3ad4a";
   return (
     <motion.div animate={critical ? { scale: [1, 1.08, 1] } : { scale: 1 }}
       transition={critical ? { repeat: Infinity, duration: 0.6 } : {}}
-      className="relative flex items-center justify-center" style={{ width: 56, height: 56 }}>
-      <svg width="56" height="56" className="absolute" style={{ transform: "rotate(-90deg)" }}>
+      className="relative flex items-center justify-center" style={{ width: 42, height: 42 }}>
+      <svg width="42" height="42" viewBox="0 0 56 56" className="absolute" style={{ transform: "rotate(-90deg)" }}>
         <circle cx="28" cy="28" r={r} fill="none" stroke="rgba(255,255,255,0.08)" strokeWidth="3.5" />
         <motion.circle cx="28" cy="28" r={r} fill="none" stroke={color} strokeWidth="3.5" strokeLinecap="round"
           strokeDasharray={circ} strokeDashoffset={offset}
@@ -905,11 +767,11 @@ function ConfirmRestartModal({ onConfirm, onCancel }) {
       <motion.div
         initial={{ scale: 0.8, y: 30 }} animate={{ scale: 1, y: 0 }} exit={{ scale: 0.85, y: 20 }}
         transition={{ type: "spring", stiffness: 320, damping: 22 }}
-        className="relative bg-slate-900 border border-white/10 rounded-2xl p-6 max-w-xs w-full text-right shadow-2xl"
+        className="relative bg-[#2b0d14] border border-white/10 rounded-2xl p-6 max-w-xs w-full text-right shadow-2xl"
         onClick={e => e.stopPropagation()}>
         <div className="text-3xl mb-3 text-center">🔄</div>
-        <h2 className="text-lg font-bold text-white mb-2 text-center">את/ה בטוח רוצה משחק חדש?</h2>
-        <p className="text-sm text-white/50 text-center mb-5">המשחק הנוכחי יאבד.</p>
+        <h2 className="text-lg font-bold text-white mb-2 text-center">להתחיל משחק חדש?</h2>
+        <p className="text-sm text-white/50 text-center mb-5">המשחק הנוכחי לא יישמר.</p>
         <div className="flex gap-3">
           <button onClick={onCancel}
             className="flex-1 py-2.5 rounded-xl text-sm font-semibold text-white/70 border border-white/15 hover:bg-white/8 transition-all">
@@ -917,7 +779,7 @@ function ConfirmRestartModal({ onConfirm, onCancel }) {
           </button>
           <button onClick={onConfirm}
             className="flex-1 py-2.5 rounded-xl text-sm font-semibold transition-all"
-            style={{ background: "linear-gradient(135deg,#d4af37,#f5d16e)", color: "#1a1a1a" }}>
+            style={{ background: "#e3ad4a", color: "#1a1a1a" }}>
             כן, משחק חדש
           </button>
         </div>
@@ -933,10 +795,10 @@ function ConfirmQuitModal({ onConfirm, onCancel }) {  return (
       <motion.div
         initial={{ scale: 0.8, y: 30 }} animate={{ scale: 1, y: 0 }} exit={{ scale: 0.85, y: 20 }}
         transition={{ type: "spring", stiffness: 320, damping: 22 }}
-        className="relative bg-slate-900 border border-white/10 rounded-2xl p-6 max-w-xs w-full text-right shadow-2xl"
+        className="relative bg-[#2b0d14] border border-white/10 rounded-2xl p-6 max-w-xs w-full text-right shadow-2xl"
         onClick={e => e.stopPropagation()}>
         <div className="text-3xl mb-3 text-center">🚪</div>
-        <h2 className="text-lg font-bold text-white mb-2 text-center">את/ה בטוח רוצה לפרוש?</h2>
+        <h2 className="text-lg font-bold text-white mb-2 text-center">לצאת מהמשחק?</h2>
         <p className="text-sm text-white/50 text-center mb-5">המשחק הנוכחי לא יישמר.</p>
         <div className="flex gap-3">
           <button
@@ -948,7 +810,7 @@ function ConfirmQuitModal({ onConfirm, onCancel }) {  return (
             onClick={onConfirm}
             className="flex-1 py-2.5 rounded-xl text-sm font-semibold transition-all"
             style={{ background: "linear-gradient(135deg,#ef4444,#dc2626)", color: "#fff", boxShadow: "0 4px 14px rgba(239,68,68,0.35)" }}>
-            כן, פרוש
+            כן, לצאת
           </button>
         </div>
       </motion.div>
@@ -963,14 +825,14 @@ function InfoModal({ onClose }) {
       onClick={onClose}>
       <motion.div
         initial={{ scale: 0.82, y: 40 }} animate={{ scale: 1, y: 0 }} exit={{ scale: 0.82, y: 40 }}
-        className="relative bg-slate-900 border border-white/10 rounded-2xl max-w-sm w-full shadow-2xl text-right overflow-hidden"
+        className="relative bg-[#2b0d14] border border-white/10 rounded-2xl max-w-sm w-full shadow-2xl text-right overflow-hidden"
         style={{ maxHeight: "85vh" }}
         onClick={e => e.stopPropagation()}>
 
         {/* Header */}
         <div className="flex items-center justify-between px-5 pt-5 pb-3 border-b border-white/10">
           <button onClick={onClose} className="text-white/40 hover:text-white transition-colors"><X size={20} /></button>
-          <h2 className="text-lg font-bold text-yellow-400">⚡ חוקי המשחק</h2>
+          <h2 className="text-lg font-bold text-[#e3ad4a]">חוקי המשחק</h2>
         </div>
 
         {/* Scrollable content */}
@@ -978,90 +840,93 @@ function InfoModal({ onClose }) {
 
           {/* Goal */}
           <section>
-            <h3 className="text-yellow-300 font-bold text-sm mb-1.5 flex items-center gap-1.5">🎯 מטרת המשחק</h3>
-            <p className="text-white/70 text-xs leading-relaxed">
-              להגיע ל-<span className="text-white font-semibold">52 נקודות</span> לפני היריב. המשחק נגמר כשנגמרים כל 52 הקלפים — מי שהגיע ל-52 מנצח, מי שלא — הפסיד.
+            <h3 className="text-[#e3ad4a] font-bold text-sm mb-1.5 flex items-center gap-1.5">מטרת המשחק</h3>
+            <p className="text-white/85 text-sm leading-relaxed">
+              להגיע ל-<span className="text-white font-semibold">52 נקודות</span>. משחקים חפיסה אחרי חפיסה, והניקוד מצטבר עד שיש מנצח.
             </p>
           </section>
 
           {/* How to play */}
           <section>
-            <h3 className="text-yellow-300 font-bold text-sm mb-1.5 flex items-center gap-1.5">🃏 איך משחקים?</h3>
-            <div className="space-y-2 text-xs text-white/70 leading-relaxed">
+            <h3 className="text-[#e3ad4a] font-bold text-sm mb-1.5 flex items-center gap-1.5">איך משחקים?</h3>
+            <div className="space-y-2 text-sm text-white/85 leading-relaxed">
               <p>• כל שחקן מקבל <span className="text-white font-semibold">4 קלפים</span> ביד, ו-4 קלפים מונחים על השולחן.</p>
               <p>• בכל תור שחקן <span className="text-white font-semibold">זורק קלף אחד</span> מהיד שלו.</p>
               <p>• אם הקלף <span className="text-white font-semibold">תואם בערך</span> לקלף על השולחן — הוא לוכד אותו.</p>
-              <p>• אם הקלף <span className="text-white font-semibold">שווה לסכום</span> של כמה קלפים על השולחן — הוא לוכד את כולם. לדוגמא: 9 לוכד 5+4.</p>
+              <p>• אם הקלף <span className="text-white font-semibold">שווה לסכום</span> של כמה קלפים על השולחן — הוא לוכד את כולם. לדוגמה: 9 לוכד 5 ו-4.</p>
+              <p>• אפשר ללכוד בבת אחת גם לפי ערך וגם לפי סכום. לדוגמה: 10 לוכד 10, 5 ו-5.</p>
+              <p>• <span className="text-white font-semibold">מלכה ומלך</span> (Q, K) לוכדים רק קלף זהה, לא סכום.</p>
               <p>• אם אין לכידה — הקלף נשאר על השולחן.</p>
+              <p>• כשהחפיסה נגמרת, הקלפים שנשארו על השולחן עוברים למי שלכד אחרון.</p>
             </div>
           </section>
 
           {/* Basra */}
           <section>
-            <h3 className="text-yellow-300 font-bold text-sm mb-1.5 flex items-center gap-1.5">🔥 בסרה</h3>
-            <p className="text-white/70 text-xs leading-relaxed">
-              אם לכדת את <span className="text-white font-semibold">כל הקלפים על השולחן</span> בבת אחת (לא עם ג'וקר) — זה <span className="text-yellow-300 font-semibold">בסרה</span>! מקבלים +10 נקודות מיד. רצף של שתי בסרות ברצף מקבל אנימציית אש 🔥
+            <h3 className="text-[#e3ad4a] font-bold text-sm mb-1.5 flex items-center gap-1.5">בסרה</h3>
+            <p className="text-white/85 text-sm leading-relaxed">
+              אם לכדת את <span className="text-white font-semibold">כל הקלפים על השולחן</span> בבת אחת — זה <span className="text-[#e3ad4a] font-semibold">בסרה</span>! מקבלים ‎+10 נקודות מיד. מלכה ומלך לא מנקים את השולחן, אבל אם יש על השולחן רק מלכה ולקחת אותה עם מלכה, או רק מלך ולקחת אותו עם מלך — זו בסרה. ג'וקר אף פעם לא עושה בסרה. שתי בסרות ברצף מדליקות אש על המסך.
             </p>
           </section>
 
           {/* Special cards */}
           <section>
-            <h3 className="text-yellow-300 font-bold text-sm mb-1.5 flex items-center gap-1.5">✨ קלפים מיוחדים</h3>
-            <div className="space-y-2 text-xs">
+            <h3 className="text-[#e3ad4a] font-bold text-sm mb-1.5 flex items-center gap-1.5">קלפים מיוחדים</h3>
+            <div className="space-y-2 text-sm">
               <div className="flex items-start gap-2 bg-white/5 rounded-xl p-2.5">
-                <span className="text-yellow-300 font-bold w-10 shrink-0">J (ג'וקר)</span>
-                <span className="text-white/70">מנקה את כל השולחן אוטומטית — אבל <span className="text-white">לא</span> נחשב בסרה. שווה 1 נקודה בסיום.</span>
+                <span className="text-[#e3ad4a] font-bold w-12 shrink-0">J (ג'וקר)</span>
+                <span className="text-white/85">מנקה את כל השולחן אוטומטית — אבל <span className="text-white">לא</span> נחשב בסרה. שווה נקודה אחת.</span>
               </div>
               <div className="flex items-start gap-2 bg-white/5 rounded-xl p-2.5">
-                <span className="text-yellow-300 font-bold w-10 shrink-0">7 ♦</span>
-                <span className="text-white/70"><span className="text-purple-300 font-semibold">קומא</span> — מנקה כמו ג'וקר, אבל נחשב קומא (+10) אם על השולחן יש: ציור בודד, או קלפי ספרות שסכומם עד 10.</span>
+                <span className="text-[#e3ad4a] font-bold w-12 shrink-0">7 ♦</span>
+                <span className="text-white/85"><span className="text-[#e3ad4a] font-semibold">קומא</span> — מנקה כמו ג'וקר, אבל נחשב קומא (‎+10) אם על השולחן יש: ציור בודד, או קלפי ספרות שסכומם עד 10.</span>
               </div>
               <div className="flex items-start gap-2 bg-white/5 rounded-xl p-2.5">
-                <span className="text-yellow-300 font-bold w-10 shrink-0">A (אס)</span>
-                <span className="text-white/70">שווה 1 נקודה בסיום לכל אס שאספת (מקסימום 4).</span>
+                <span className="text-[#e3ad4a] font-bold w-12 shrink-0">A (אס)</span>
+                <span className="text-white/85">כל אס שאספת שווה נקודה אחת.</span>
               </div>
               <div className="flex items-start gap-2 bg-white/5 rounded-xl p-2.5">
-                <span className="text-yellow-300 font-bold w-10 shrink-0">2 ♠</span>
-                <span className="text-white/70">שווה 2 נקודות נוספות בסיום.</span>
+                <span className="text-[#e3ad4a] font-bold w-12 shrink-0">2 ♠</span>
+                <span className="text-white/85">שווה 2 נקודות.</span>
               </div>
               <div className="flex items-start gap-2 bg-white/5 rounded-xl p-2.5">
-                <span className="text-yellow-300 font-bold w-10 shrink-0">10 ♦</span>
-                <span className="text-white/70">שווה 3 נקודות נוספות בסיום.</span>
+                <span className="text-[#e3ad4a] font-bold w-12 shrink-0">10 ♦</span>
+                <span className="text-white/85">שווה 3 נקודות.</span>
               </div>
             </div>
           </section>
 
           {/* Scoring summary */}
           <section>
-            <h3 className="text-yellow-300 font-bold text-sm mb-1.5 flex items-center gap-1.5">🏆 ניקוד וניצחון</h3>
-            <div className="grid grid-cols-2 gap-1.5 text-xs mb-3">
+            <h3 className="text-[#e3ad4a] font-bold text-sm mb-1.5 flex items-center gap-1.5">ניקוד וניצחון</h3>
+            <div className="grid grid-cols-2 gap-1.5 text-sm mb-3">
               {[
-                ["בסרה / קומא", "+10 נקודות"],
-                ["ג'וקר (J)", "+1 נקודה"],
-                ["אס (A)", "+1 לכל אחד"],
-                ["2 ♠", "+2 נקודות"],
-                ["10 ♦", "+3 נקודות"],
-                ["הכי הרבה קלפים", "+6 נקודות"],
+                ["בסרה / קומא", "‎+10 נקודות"],
+                ["ג'וקר (J)", "‎+1 לכל אחד"],
+                ["אס (A)", "‎+1 לכל אחד"],
+                ["2 ♠", "‎+2 נקודות"],
+                ["10 ♦", "‎+3 נקודות"],
+                ["רוב הקלפים בחפיסה", "‎+6 נקודות"],
               ].map(([k, v]) => (
                 <div key={k} className="flex justify-between bg-white/5 rounded-lg px-2.5 py-1.5">
                   <span className="text-white/60">{k}</span>
-                  <span className="text-yellow-300 font-semibold">{v}</span>
+                  <span className="text-[#e3ad4a] font-semibold">{v}</span>
                 </div>
               ))}
             </div>
-            <div className="bg-yellow-400/10 border border-yellow-400/25 rounded-xl p-3 text-xs">
-              <div className="text-yellow-300 font-bold mb-1">🎖️ איך מנצחים?</div>
-              <p className="text-white/70 leading-relaxed">
-                המשחק נגמר כשנגמרים כל 52 הקלפים. <span className="text-white font-semibold">צריך להגיע ל-52 נקודות כדי לנצח.</span> אם אף אחד לא הגיע ל-52 — אף אחד לא מנצח. אם שניהם הגיעו — מי שיש לו יותר מנצח.
+            <div className="bg-yellow-400/10 border border-yellow-400/25 rounded-xl p-3 text-sm">
+              <div className="text-[#e3ad4a] font-bold mb-1">איך מנצחים?</div>
+              <p className="text-white/85 leading-relaxed">
+                בסוף כל חפיסה בודקים את הניקוד: <span className="text-white font-semibold">מי שהגיע ל-52 נקודות מנצח.</span> אם שניכם הגעתם, מנצח מי שיש לו יותר. אם אף אחד לא הגיע, או שיש תיקו, מערבבים חפיסה חדשה והניקוד נשמר.
               </p>
             </div>
           </section>
 
           {/* Timer */}
           <section className="pb-1">
-            <h3 className="text-yellow-300 font-bold text-sm mb-1.5 flex items-center gap-1.5">⏱️ טיימר</h3>
-            <p className="text-white/70 text-xs leading-relaxed">
-              יש לך <span className="text-white font-semibold">30 שניות</span> לכל תור. אם הזמן נגמר — קלף רנדומלי ישוחק אוטומטית.
+            <h3 className="text-[#e3ad4a] font-bold text-sm mb-1.5 flex items-center gap-1.5">טיימר</h3>
+            <p className="text-white/85 text-sm leading-relaxed">
+              יש לך <span className="text-white font-semibold">30 שניות</span> לכל תור. אם הזמן נגמר — קלף אקראי מהיד שלך ישוחק אוטומטית. פתיחת התפריט עוצרת את השעון.
             </p>
           </section>
 
@@ -1071,59 +936,44 @@ function InfoModal({ onClose }) {
   );
 }
 
-function EndScreen({ result, playerScore, cpuScore, playerBasras, cpuBasras, mode, onRestart, onMenu, playerCaptured, cpuCaptured }) {
+function EndScreen({ result, playerScore, cpuScore, playerBasras, cpuBasras, mode, onRestart, onMenu, playerTotals, cpuTotals }) {
   const isMP = mode === MODE.LOCAL_MP;
   const p1Label = isMP ? "שחקן 1" : "אתה";
   const p2Label = isMP ? "שחקן 2" : "מחשב";
-  const WIN_SCORE = 52;
   const won = result === "player";
   const lost = result === "cpu";
-  const none = result === "none"; // אף אחד לא הגיע ל-52
 
-  const emoji = won ? "🏆" : none ? "😐" : "😔";
-  const titleColor = won ? "#d4af37" : none ? "#94a3b8" : "#ef4444";
-  const borderColor = won ? "#d4af37" : none ? "#64748b" : "#ef4444";
+  const emoji = won ? "🏆" : "😔";
+  const titleColor = won ? "#e3ad4a" : "#ef4444";
+  const borderColor = titleColor;
   const titleText = won
     ? (isMP ? "שחקן 1 ניצח!" : "ניצחת!")
-    : none
-    ? "אף אחד לא הגיע ל-52"
     : (isMP ? "שחקן 2 ניצח!" : "המחשב ניצח!");
 
-  // Build score breakdown for each player
-  const breakdown = (captured, basras) => {
-    const items = [];
-    if (basras > 0) items.push({ label: `בסרה ×${basras}`, pts: basras * 10 });
-    const aces = captured.filter(isAce).length;
-    if (aces > 0) items.push({ label: `אס ×${aces}`, pts: aces });
-    const jacks = captured.filter(isJack).length;
-    if (jacks > 0) items.push({ label: `ג'וקר ×${jacks}`, pts: jacks });
-    if (captured.some(is2Spades)) items.push({ label: "2 ♠", pts: 2 });
-    if (captured.some(is10Diamonds)) items.push({ label: "10 ♦", pts: 3 });
-    // Most cards bonus (+6)
-    const pLen = playerCaptured?.length ?? 0;
-    const cLen = cpuCaptured?.length ?? 0;
-    const iWonCards = captured === playerCaptured ? pLen > cLen : cLen > pLen;
-    if (iWonCards) items.push({ label: "הכי הרבה קלפים", pts: 6 });
-    return items;
-  };
+  // Score breakdown across every deck played in the match
+  const breakdown = (t, basras) => [
+    { label: `בסרה/קומא ‎×${basras}`, pts: basras * 10 },
+    { label: `אס ‎×${t.aces}`, pts: t.aces },
+    { label: `ג'וקר ‎×${t.jacks}`, pts: t.jacks },
+    { label: `‎2♠ ×${t.twoSpades}`, pts: t.twoSpades * 2 },
+    { label: `‎10♦ ×${t.tenDiamonds}`, pts: t.tenDiamonds * 3 },
+    { label: `רוב הקלפים ‎×${t.mostCards}`, pts: t.mostCards * 6 },
+  ].filter(item => item.pts > 0);
 
-  const pBreak = breakdown(playerCaptured ?? [], playerBasras);
-  const cBreak = breakdown(cpuCaptured ?? [], cpuBasras);
+  const pBreak = breakdown(playerTotals, playerBasras);
+  const cBreak = breakdown(cpuTotals, cpuBasras);
 
   return (
     <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }}
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4">
       <motion.div initial={{ scale: 0.6, y: 60 }} animate={{ scale: 1, y: 0, transition: { type: "spring", stiffness: 200, damping: 18 } }}
         className="text-center rounded-3xl border shadow-2xl w-full mx-auto overflow-hidden"
-        style={{ maxWidth: 340, background: "linear-gradient(135deg,#0f172a,#1e293b)", borderColor }}>
+        style={{ maxWidth: 340, background: "#2b0d14", borderColor }}>
 
         {/* Result header */}
         <div className="px-6 pt-6 pb-4">
           <div className="text-5xl mb-3">{emoji}</div>
-          <h2 className="text-xl font-bold" style={{ color: titleColor }}>{titleText}</h2>
-          {none && (
-            <p className="text-xs text-white/40 mt-1">צריך להגיע ל-{WIN_SCORE} נקודות כדי לנצח</p>
-          )}
+          <h2 className="text-3xl" style={{ color: titleColor, fontFamily: DISPLAY }}>{titleText}</h2>
         </div>
 
         {/* Score columns */}
@@ -1136,14 +986,14 @@ function EndScreen({ result, playerScore, cpuScore, playerBasras, cpuBasras, mod
               <div className="space-y-1">
                 {pBreak.map((item, i) => (
                   <div key={i} className="flex justify-between text-xs">
-                    <span className="text-yellow-300">+{item.pts}</span>
+                    <span dir="ltr" className="text-[#e3ad4a]">+{item.pts}</span>
                     <span className="text-white/50">{item.label}</span>
                   </div>
                 ))}
               </div>
             ) : <div className="text-xs text-white/25">—</div>}
             <div className="mt-2 pt-2 border-t border-white/10 text-xs text-white/30">
-              {playerCaptured?.length ?? 0} קלפים
+              {playerTotals.cards} קלפים
             </div>
           </div>
 
@@ -1155,14 +1005,14 @@ function EndScreen({ result, playerScore, cpuScore, playerBasras, cpuBasras, mod
               <div className="space-y-1">
                 {cBreak.map((item, i) => (
                   <div key={i} className="flex justify-between text-xs">
-                    <span className="text-yellow-300">+{item.pts}</span>
+                    <span dir="ltr" className="text-[#e3ad4a]">+{item.pts}</span>
                     <span className="text-white/50">{item.label}</span>
                   </div>
                 ))}
               </div>
             ) : <div className="text-xs text-white/25">—</div>}
             <div className="mt-2 pt-2 border-t border-white/10 text-xs text-white/30">
-              {cpuCaptured?.length ?? 0} קלפים
+              {cpuTotals.cards} קלפים
             </div>
           </div>
         </div>
@@ -1174,7 +1024,7 @@ function EndScreen({ result, playerScore, cpuScore, playerBasras, cpuBasras, mod
           </button>
           <button onClick={onRestart}
             className="flex-1 py-2.5 rounded-xl font-bold text-slate-900 flex items-center justify-center gap-2"
-            style={{ background: "linear-gradient(135deg,#d4af37,#f5d16e)" }}>
+            style={{ background: "#e3ad4a" }}>
             <RefreshCw size={14} /> שוב
           </button>
         </div>
@@ -1194,35 +1044,33 @@ function PassDeviceScreen({ toPlayer, onReveal }) {
       className="fixed inset-0 z-40 flex flex-col items-center justify-center"
       style={{ background: "radial-gradient(ellipse at center, #0a1628 0%, #040d07 100%)" }}>
 
-      <EthiopianBackground />
-
       <div className="relative z-10 flex flex-col items-center">
       {/* Animated divider lines */}
       <motion.div initial={{ scaleX: 0 }} animate={{ scaleX: 1 }} transition={{ delay: 0.15, duration: 0.5 }}
-        className="w-24 h-0.5 mb-8 rounded-full" style={{ background: "linear-gradient(90deg,transparent,#d4af37,transparent)" }} />
+        className="w-24 h-0.5 mb-8 rounded-full" style={{ background: "linear-gradient(90deg,transparent,#e3ad4a,transparent)" }} />
 
       <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2 }}
         className="text-center px-8">
         <div className="text-5xl mb-4">🔄</div>
-        <h2 className="text-2xl font-bold mb-2" style={{ color: "#d4af37" }}>
+        <h2 className="text-2xl font-bold mb-2" style={{ color: "#e3ad4a" }}>
           תור {toPlayer}!
         </h2>
         <p className="text-white/50 text-sm mb-8">
-          העבר את המכשיר לשחקן {toPlayer}.<br />לחץ "חשוף קלפים" כשאתה מוכן.
+          העבירו את המכשיר אל {toPlayer}.<br />לחץ "חשוף קלפים" כשמוכנים.
         </p>
 
         <motion.button
           onClick={onReveal}
           whileHover={{ scale: 1.04 }} whileTap={{ scale: 0.97 }}
           className="flex items-center gap-2 mx-auto px-8 py-4 rounded-2xl font-bold text-slate-900 text-lg shadow-2xl"
-          style={{ background: "linear-gradient(135deg,#d4af37,#f5d16e)", boxShadow: "0 0 30px rgba(212,175,55,0.4)" }}>
+          style={{ background: "#e3ad4a", boxShadow: "0 0 30px rgba(212,175,55,0.4)" }}>
           <Eye size={20} />
           חשוף קלפים
         </motion.button>
       </motion.div>
 
       <motion.div initial={{ scaleX: 0 }} animate={{ scaleX: 1 }} transition={{ delay: 0.15, duration: 0.5 }}
-        className="w-24 h-0.5 mt-8 rounded-full" style={{ background: "linear-gradient(90deg,transparent,#d4af37,transparent)" }} />
+        className="w-24 h-0.5 mt-8 rounded-full" style={{ background: "linear-gradient(90deg,transparent,#e3ad4a,transparent)" }} />
       </div>
     </motion.div>
   );
@@ -1231,96 +1079,47 @@ function PassDeviceScreen({ toPlayer, onReveal }) {
 // ─── Mode Selector Screen ──────────────────────────────────────────────────────
 function ModeSelector({ onSelect }) {
   const [showInfo, setShowInfo] = useState(false);
+  const fan = [{ rank: "J", suit: "♣" }, { rank: "Q", suit: "♥" }, { rank: "K", suit: "♠" }, { rank: "7", suit: "♦" }];
   return (
-    <div dir="rtl" lang="he" className="relative min-h-screen flex flex-col items-center justify-center p-6"
-      style={{ background: "radial-gradient(ellipse at 50% 0%, #0d2e1a 0%, #071a0e 60%, #040d07 100%)", fontFamily: "'Segoe UI',Tahoma,Geneva,sans-serif" }}>
-
-      <EthiopianBackground forMenu />
-
+    <div dir="rtl" lang="he" className="relative h-dvh flex flex-col items-center overflow-hidden"
+      style={{ background: SCREEN_BG, fontFamily: BODY, color: C.linen }}>
+      <TibebBand height={12} />
       <AnimatePresence>
         {showInfo && <InfoModal onClose={() => setShowInfo(false)} />}
       </AnimatePresence>
 
-      <div className="relative z-10 flex flex-col items-center w-full">
-      {/* Logo */}
-      <motion.div initial={{ opacity: 0, y: -30 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6 }}
-        className="text-center mb-10">
-        <h1 className="text-5xl font-bold tracking-widest mb-2"
-          style={{ color: "#d4af37", textShadow: "0 0 40px rgba(212,175,55,0.6)" }}>בסרה</h1>
-        <div className="text-white/30 text-sm tracking-widest">BASRA CARD GAME</div>
-        {/* Decorative cards */}
-        <div className="flex justify-center gap-2 mt-5">
-          {["♠", "♥", "♦", "♣"].map((s, i) => (
-            <motion.div key={s}
-              initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.2 + i * 0.08, type: "spring" }}
-              className="text-2xl" style={{ color: s === "♥" || s === "♦" ? "#ef4444" : "#e2e8f0" }}>
-              {s}
+      <h1 className="relative z-10 shrink-0" style={{ fontFamily: DISPLAY, color: C.straw, fontSize: "clamp(64px, min(25vw, 15dvh), 132px)", lineHeight: 1, marginTop: "4dvh" }}>בסרה</h1>
+      <p className="relative z-10 text-base sm:text-lg shrink-0" style={{ color: "rgba(251,245,230,.82)" }}>משחק הקלפים של שישי בערב</p>
+
+      {/* The table, with a hand of cards on it */}
+      <div className="relative flex-1 w-full min-h-0 flex items-center justify-center">
+        <Mesob style={{ position: "absolute", top: 12, height: "calc(100% + 24px)", maxWidth: "106vw" }} />
+        <div className="relative flex justify-center" dir="ltr">
+          {fan.map((c, i) => (
+            <motion.div key={c.rank} style={{ marginLeft: i ? "-14px" : 0, transformOrigin: "50% 130%" }}
+              initial={{ rotate: 0, y: 40, opacity: 0 }} animate={{ rotate: (i - 1.5) * 9, y: Math.abs(i - 1.5) * 7, opacity: 1 }}
+              transition={{ delay: 0.15 + i * 0.07, type: "spring", stiffness: 170, damping: 17 }}>
+              <CardFace card={{ ...c, id: c.rank }} size="hand" />
             </motion.div>
           ))}
         </div>
-      </motion.div>
+      </div>
 
-      {/* Mode cards */}
-      <div className="flex flex-col gap-4 w-full max-w-xs">
-        <motion.button
-          initial={{ opacity: 0, x: 30 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.35, type: "spring" }}
-          onClick={() => onSelect(MODE.VS_CPU)}
-          whileHover={{ scale: 1.03, x: -4 }} whileTap={{ scale: 0.97 }}
-          className="relative overflow-hidden rounded-2xl p-5 text-right border border-white/10 hover:border-yellow-400/40 transition-all group"
-          style={{ background: "linear-gradient(135deg,rgba(255,255,255,0.06),rgba(255,255,255,0.02))" }}>
-          <div className="absolute left-4 top-1/2 -translate-y-1/2 text-white/10 group-hover:text-white/20 transition-all">
-            <Monitor size={36} />
-          </div>
-          <div className="text-yellow-400 font-bold text-lg mb-1">נגד המחשב</div>
-          <div className="text-white/50 text-sm">שחק לבד מול AI חכם</div>
-          <div className="mt-2 flex gap-2">
-            <span className="text-xs px-2 py-0.5 rounded-full bg-yellow-400/10 text-yellow-400/70 border border-yellow-400/20">AI חכם</span>
-            <span className="text-xs px-2 py-0.5 rounded-full bg-yellow-400/10 text-yellow-400/70 border border-yellow-400/20">טיימר 30 שנ׳</span>
-          </div>
+      <div className="relative z-10 w-full max-w-sm px-6 flex flex-col items-center gap-2.5 shrink-0" style={{ paddingBottom: "max(16px, env(safe-area-inset-bottom))" }}>
+        <motion.button onClick={() => onSelect(MODE.VS_CPU)} whileTap={{ scale: 0.97, y: 3 }}
+          className="w-full py-3.5 text-xl" style={{ fontFamily: DISPLAY, background: C.straw, color: C.night, borderRadius: 14, boxShadow: `0 5px 0 ${C.strawDark}, 0 12px 24px rgba(0,0,0,.4)` }}>
+          שחק נגד המחשב
         </motion.button>
-
-        <motion.div
-          initial={{ opacity: 0, x: 30 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.45, type: "spring" }}
-          className="relative overflow-hidden rounded-2xl p-5 text-right border border-white/10 opacity-50 cursor-not-allowed"
-          style={{ background: "linear-gradient(135deg,rgba(255,255,255,0.04),rgba(255,255,255,0.01))" }}>
-          <div className="absolute left-4 top-1/2 -translate-y-1/2 text-white/10">
-            <Users size={36} />
-          </div>
-          <div className="absolute top-3 left-3">
-            <span className="text-xs px-2 py-0.5 rounded-full font-bold"
-              style={{ background: "rgba(59,130,246,0.25)", color: "#93c5fd", border: "1px solid rgba(59,130,246,0.3)" }}>
-              בקרוב
-            </span>
-          </div>
-          <div className="text-blue-400/50 font-bold text-lg mb-1">שחקנים מקומיים</div>
-          <div className="text-white/30 text-sm">שני שחקנים על אותו מכשיר</div>
-          <div className="mt-2 flex gap-2">
-            <span className="text-xs px-2 py-0.5 rounded-full bg-blue-400/5 text-blue-400/30 border border-blue-400/10">2 שחקנים</span>
-            <span className="text-xs px-2 py-0.5 rounded-full bg-blue-400/5 text-blue-400/30 border border-blue-400/10">הסתרת קלפים</span>
-          </div>
-        </motion.div>
-      </div>
-
-      <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.8 }}
-        className="mt-4">
-        <button
-          onClick={() => setShowInfo(true)}
-          className="flex items-center gap-2 px-4 py-2 rounded-xl text-sm text-white/50 border border-white/10 hover:bg-white/5 hover:text-white/80 hover:border-white/20 transition-all">
-          <Info size={14} />
-          חוקי המשחק
+        <div className="flex items-center justify-between w-full mt-1.5 px-4 py-2.5 text-sm cursor-not-allowed" aria-disabled="true"
+          style={{ borderRadius: 14, border: "1px solid rgba(251,245,230,.2)", color: "rgba(251,245,230,.62)" }}>
+          <span className="flex items-center gap-2"><Users size={16} />שחקנים מקומיים</span><span>בקרוב</span>
+        </div>
+        <button onClick={() => setShowInfo(true)} className="flex items-center gap-2 px-4 py-2 text-base font-bold" style={{ color: C.linen }}>
+          <Info size={16} />חוקי המשחק
         </button>
-      </motion.div>
-
-      <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.7 }}
-        className="mt-4 text-white/20 text-xs text-center">52 קלפים · בסרה ישראלית קלאסית</motion.div>
-
-      <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.9 }}
-        className="mt-3 text-center">
-        <span className="text-white/45 text-xs tracking-wider">נוצר ע"י </span>
-        <span className="text-yellow-400/70 text-xs font-semibold tracking-wider">אמיר נגט</span>
-      </motion.div>
+        <p className="text-sm" style={{ color: "rgba(251,245,230,.7)" }}>נוצר ע"י <span className="font-bold" style={{ color: C.straw }}>אמיר נגט</span></p>
       </div>
+      <TibebBand height={12} />
     </div>
   );
 }
@@ -1346,6 +1145,7 @@ function initGame(mode) {
     playerCaptured: [], cpuCaptured: [],
     playerScore: 0, cpuScore: 0,
     playerBasras: 0, cpuBasras: 0,
+    playerTotals: EMPTY_TOTALS, cpuTotals: EMPTY_TOTALS,
     playerStreak: 0, cpuStreak: 0,
     lastCaptor: null,
     phase: PHASE.PLAYER_TURN,
@@ -1375,9 +1175,10 @@ export default function BasraGame() {
   // New animation states
   const [screenShake, setScreenShake] = useState(false);
   const [basraPopup, setBasraPopup] = useState({ show: false, isPlayer: true, streak: 1 });
-  const [sweepCards, setSweepCards] = useState([]);
-  const [sweepShow, setSweepShow] = useState(false);
-  const [sweepIsPlayer, setSweepIsPlayer] = useState(true);
+  const [play, setPlay] = useState(null);          // capture being shown on the table
+  const [hoverCard, setHoverCard] = useState(null); // hand card whose capture is previewed
+  const playTimer = useRef(null);
+  const fxTimer = useRef(null);
   const [dealKey, setDealKey] = useState(0); // bumped on each new deal to retrigger fly-in
   const TURN_SECONDS = 30;
 
@@ -1409,11 +1210,6 @@ export default function BasraGame() {
     setTimeout(() => setBasraPopup(p => ({ ...p, show: false })), 1200);
     if (streak >= 2) {
       setFireKey(k => k + 1); setFireActive(true); setTimeout(() => setFireActive(false), 1500);
-      addToast(isPlayer ? `🔥 רצף בסרה ×${streak}!` : `${p2Lbl}: רצף ×${streak}! 🔥`, "🔥", true);
-    } else {
-      addToast(isPlayer
-        ? (did7D ? "קומא! +10" : "בסרה! +10")
-        : (did7D ? `${p2Lbl}: קומא! +10` : `${p2Lbl}: בסרה! +10`), "🎉");
     }
   }, [addToast]);
 
@@ -1438,7 +1234,7 @@ export default function BasraGame() {
       const expectedPhase = isPlayer ? PHASE.PLAYER_TURN : (prev.mode === MODE.LOCAL_MP ? PHASE.P2_TURN : PHASE.CPU_TURN);
       if (prev.phase !== expectedPhase) return prev;
 
-      const g = { ...prev };
+      const g = { ...prev, deck: [...prev.deck] }; // copy the deck: splice below must not touch prev
       const hand = isPlayer ? [...g.playerHand] : [...g.cpuHand];
       const idx = hand.findIndex(c => c.id === card.id);
       if (idx === -1) return prev;
@@ -1457,11 +1253,10 @@ export default function BasraGame() {
         captured = [...capture, card];
         const ids = new Set(capture.map(c => c.id));
         newTable = newTable.filter(c => !ids.has(c.id));
-        // Basra: cleared whole table, not with Jack/7D/Q/K, AND the table didn't consist only of Jacks/7D
-        const isFaceCardPlayed = ["Q", "K"].includes(card.rank);
+        // Basra: cleared whole table, not with Jack/7D (a queen or king taking its match counts), AND the table didn't consist only of Jacks/7D
         const tableWasOnlySpecial = prev.tableCards.length > 0 &&
           prev.tableCards.every(c => isSpecialClear(c));
-        if (!didJack && !did7D && !isFaceCardPlayed && newTable.length === 0 && !tableWasOnlySpecial) didBasra = true;
+        if (!didJack && !did7D && newTable.length === 0 && !tableWasOnlySpecial) didBasra = true;
         // Koma (7♦): valid only if table has cards AND:
         //   - exactly one face card (J/Q/K) alone, OR
         //   - all cards are number cards (A-10, not 7♦) with total sum ≤ 10
@@ -1483,23 +1278,25 @@ export default function BasraGame() {
 
       if (isPlayer) {
         g.playerHand = hand;
+        if (!didBasra) g.playerStreak = 0;
         if (capture) {
           g.playerCaptured = [...g.playerCaptured, ...captured];
           g.lastCaptor = "player";
           if (didBasra) {
             g.playerScore += 10; g.playerBasras++;
             g.playerStreak = prev.playerStreak + 1; g.cpuStreak = 0;
-          } else { g.playerStreak = 0; }
+          }
         }
       } else {
         g.cpuHand = hand;
+        if (!didBasra) g.cpuStreak = 0;
         if (capture) {
           g.cpuCaptured = [...g.cpuCaptured, ...captured];
           g.lastCaptor = "cpu";
           if (didBasra) {
             g.cpuScore += 10; g.cpuBasras++;
             g.cpuStreak = prev.cpuStreak + 1; g.playerStreak = 0;
-          } else { g.cpuStreak = 0; }
+          }
         }
       }
 
@@ -1514,7 +1311,7 @@ export default function BasraGame() {
       const streak = isPlayer ? g.playerStreak : g.cpuStreak;
       g._pendingFX = { didBasra, didCapture, didJack, did7D, isPlayer, streak, dealNew,
         p2Label: prev.mode === MODE.LOCAL_MP ? "שחקן 2" : "מחשב",
-        sweepCards: (didJack || did7D) && prev.tableCards.length > 0 ? [...prev.tableCards, card] : [],
+        card, captured: capture ?? [],
         _id: (prev._pendingFX?._id ?? 0) + 1 };
 
       if (p1Empty && p2Empty) {
@@ -1545,15 +1342,15 @@ export default function BasraGame() {
           const final = computeFinalScore(g);
           g.playerScore = final.playerScore; g.cpuScore = final.cpuScore;
 
-          const WIN_SCORE = 52;
-          const pWon = g.playerScore >= WIN_SCORE;
-          const cWon = g.cpuScore >= WIN_SCORE;
+          g.playerTotals = addRoundTotals(g.playerTotals, g.playerCaptured, g.cpuCaptured);
+          g.cpuTotals = addRoundTotals(g.cpuTotals, g.cpuCaptured, g.playerCaptured);
+          // This deck is now part of the score, so clear it — otherwise it would be counted twice
+          g.playerCaptured = []; g.cpuCaptured = [];
 
-          if (pWon || cWon) {
-            // At least one reached 52 — end game
+          if (matchWinner(g.playerScore, g.cpuScore)) {
             g.phase = PHASE.GAME_END;
           } else {
-            // Nobody reached 52 — shuffle new deck, keep scores, continue
+            // Nobody reached 52, or both did with the same score — shuffle new deck, keep scores, continue
             let newDeck = shuffle(buildDeck());
             let newTable = [];
             let attempts = 0;
@@ -1567,11 +1364,9 @@ export default function BasraGame() {
             g.tableCards = newTable;
             g.playerHand = newDeck.splice(0, 4);
             g.cpuHand = newDeck.splice(0, 4);
-            g.playerCaptured = [];
-            g.cpuCaptured = [];
             g.lastCaptor = null;
             g.playerStreak = 0; g.cpuStreak = 0;
-            g._pendingFX = { ...(g._pendingFX ?? {}), dealNew: true, newDeck: true, _id: (g._pendingFX?._id ?? 0) + 1 };
+            g._pendingFX = { ...(g._pendingFX ?? {}), dealNew: true, newDeck: true, tieBreak: g.playerScore >= WIN_SCORE, _id: (g._pendingFX?._id ?? 0) + 1 };
             if (g.mode === MODE.LOCAL_MP) {
               g._nextPhaseAfterPass = PHASE.PLAYER_TURN;
               g.phase = PHASE.PASS_SCREEN;
@@ -1593,15 +1388,18 @@ export default function BasraGame() {
     });
   }, [computeFinalScore]);
 
+  // Opening the menu, the rules or a confirmation dialog pauses the game
+  const paused = showInfo || confirmQuit || confirmRestart || menuOpen;
+
   // CPU turn
   useEffect(() => {
-    if (!game || game.phase !== PHASE.CPU_TURN) return;
+    if (!game || paused || game.phase !== PHASE.CPU_TURN) return;
     cpuTimer.current = setTimeout(() => {
       const { card } = cpuChooseCard(game.cpuHand, game.tableCards, game.playerHand);
       playCardMove(card, false);
-    }, 1300);
+    }, 1700);
     return () => clearTimeout(cpuTimer.current);
-  }, [game?.phase, game?.cpuHand, game?.tableCards, playCardMove]);
+  }, [game?.phase, game?.cpuHand, game?.tableCards, paused, playCardMove]);
 
   // Fire all sound/animation effects based on _pendingFX stored in state
   const lastFXRef = useRef(null);
@@ -1611,18 +1409,20 @@ export default function BasraGame() {
     if (lastFXRef.current === fx._id) return;
     lastFXRef.current = fx._id;
 
-    const { didBasra, didCapture, didJack, did7D, isPlayer, streak, sweepCards: sc, dealNew } = fx;
+    const { didBasra, didCapture, didJack, did7D, isPlayer, streak, dealNew } = fx;
 
+    if (didCapture) {
+      setPlay({ id: fx._id, card: fx.card, captured: fx.captured, isPlayer,
+        label: isPlayer && fx.p2Label === "מחשב" ? "לקחת" : isPlayer ? "שחקן 1 לקח" : fx.p2Label === "מחשב" ? "המחשב לקח" : `${fx.p2Label} לקח` });
+      clearTimeout(playTimer.current);
+      playTimer.current = setTimeout(() => setPlay(null), didBasra ? 750 : isPlayer ? 900 : 1300);
+    }
     if (didBasra) {
       const p2Lbl = fx.p2Label || "מחשב";
-      setTimeout(() => triggerBasraFX(streak, isPlayer, did7D, p2Lbl), 80);
+      fxTimer.current = setTimeout(() => triggerBasraFX(streak, isPlayer, did7D, p2Lbl), 900);
     } else if (didCapture) {
-      if ((didJack || did7D) && sc?.length > 0) {
-        setSweepCards(sc);
-        setSweepIsPlayer(isPlayer);
-        setSweepShow(true);
+      if (didJack || did7D) {
         setTimeout(() => playWhoosh(audio()), 30);
-        if (didJack) setTimeout(() => addToast(isPlayer ? "ג'וקר! שולחן נוקה" : "ג'וקר!", "♠️"), 60);
       } else {
         setTimeout(() => playWhoosh(audio()), 60);
       }
@@ -1634,37 +1434,41 @@ export default function BasraGame() {
       setTimeout(() => { playCardRustle(audio()); setDealKey(k => k + 1); }, 300);
       // If no one reached 52, show a toast that a new deck started
       if (fx.newDeck) {
-        setTimeout(() => addToast("אף אחד לא הגיע ל-52 — חפיסה חדשה! 🃏", "🔄", true), 500);
+        setTimeout(() => addToast(fx.tieBreak ? "תיקו! חפיסה מכריעה 🃏" : "אף אחד לא הגיע ל-52 — חפיסה חדשה! 🃏", "🔄", true), 500);
       }
     }
   }, [game?._pendingFX, triggerBasraFX, addToast]);
 
   // Countdown — runs for PLAYER_TURN and P2_TURN in local MP (when cardsRevealed)
   const activePlayerPhase = game?.phase === PHASE.PLAYER_TURN || game?.phase === PHASE.P2_TURN;
+  // Full time at the start of every turn (closing a dialog must not refill it)
   useEffect(() => {
-    clearInterval(countdownRef.current);
-    if (!game || !activePlayerPhase || !cardsRevealed || game.phase === PHASE.PASS_SCREEN) return;
     timeLeftRef.current = TURN_SECONDS;
     setTimeLeft(TURN_SECONDS);
+  }, [game?.phase, cardsRevealed]);
+
+  const gameRef = useRef(null);
+  gameRef.current = game;
+  useEffect(() => {
+    clearInterval(countdownRef.current);
+    if (!activePlayerPhase || !cardsRevealed || paused) return;
     countdownRef.current = setInterval(() => {
       timeLeftRef.current -= 1;
       setTimeLeft(timeLeftRef.current);
       if (timeLeftRef.current <= 10 && timeLeftRef.current > 0) playTick(audio(), timeLeftRef.current <= 5);
       if (timeLeftRef.current <= 0) {
         clearInterval(countdownRef.current);
-        const isP1 = game.phase === PHASE.PLAYER_TURN;
-        setGame(prev => {
-          if (!prev) return prev;
-          const hand = isP1 ? prev.playerHand : prev.cpuHand;
-          if (hand.length === 0) return prev;
-          const randomCard = hand[Math.floor(Math.random() * hand.length)];
-          setTimeout(() => { playTimeoutBuzz(audio()); addToast("הזמן נגמר! קלף רנדומלי", "⏱️"); playCardMove(randomCard, isP1); }, 50);
-          return prev;
-        });
+        const g = gameRef.current;
+        const isP1 = g?.phase === PHASE.PLAYER_TURN;
+        const hand = isP1 ? g.playerHand : g?.cpuHand;
+        if (!hand?.length) return;
+        playTimeoutBuzz(audio());
+        addToast("הזמן נגמר! שוחק קלף אקראי", "⏱️");
+        playCardMove(hand[Math.floor(Math.random() * hand.length)], isP1);
       }
     }, 1000);
     return () => clearInterval(countdownRef.current);
-  }, [game?.phase, cardsRevealed, activePlayerPhase, playCardMove, addToast]);
+  }, [game?.phase, cardsRevealed, activePlayerPhase, paused, playCardMove, addToast]);
 
   // When pass screen appears, hide cards
   useEffect(() => {
@@ -1689,9 +1493,9 @@ export default function BasraGame() {
     setScreen("game");
     setCardsRevealed(true);
     setToasts([]);
-    setGoldFlash(false); setFireActive(false); setCurrentStreak(0); setTimeLeft(30);
+    setGoldFlash(false); setFireActive(false); setCurrentStreak(0); setTimeLeft(30); timeLeftRef.current = 30;
     setScreenShake(false); setBasraPopup({ show: false, isPlayer: true, streak: 1 });
-    setSweepShow(false); setSweepCards([]);
+    clearTimeout(playTimer.current); clearTimeout(fxTimer.current); setPlay(null); setHoverCard(null);
     lastFXRef.current = null;
     setTimeout(() => { playCardRustle(audio()); setDealKey(k => k + 1); }, 200);
   };
@@ -1700,9 +1504,9 @@ export default function BasraGame() {
     clearTimeout(cpuTimer.current); clearInterval(countdownRef.current);
     setGame(initGame(mode));
     setCardsRevealed(true);
-    setToasts([]); setGoldFlash(false); setFireActive(false); setCurrentStreak(0); setTimeLeft(30);
+    setToasts([]); setGoldFlash(false); setFireActive(false); setCurrentStreak(0); setTimeLeft(30); timeLeftRef.current = 30;
     setScreenShake(false); setBasraPopup({ show: false, isPlayer: true, streak: 1 });
-    setSweepShow(false); setSweepCards([]);
+    clearTimeout(playTimer.current); clearTimeout(fxTimer.current); setPlay(null); setHoverCard(null);
     lastFXRef.current = null;
     setTimeout(() => { playCardRustle(audio()); setDealKey(k => k + 1); }, 200);
   };
@@ -1749,26 +1553,24 @@ export default function BasraGame() {
   const topLabel = isMP ? (isP2Turn ? p1Label : p2Label) : p2Label;
   const bottomIsP1 = !isMP || !isP2Turn; // is the bottom hand P1's hand?
 
-  const WIN_SCORE = 52;
-  const result = game.phase === PHASE.GAME_END
-    ? (game.playerScore >= WIN_SCORE && game.cpuScore >= WIN_SCORE)
-      ? game.playerScore > game.cpuScore ? "player" : "cpu"
-      : game.playerScore >= WIN_SCORE ? "player"
-      : game.cpuScore >= WIN_SCORE ? "cpu"
-      : "none"
-    : null;
+  const result = game.phase === PHASE.GAME_END ? matchWinner(game.playerScore, game.cpuScore) : null;
 
   const timeCritical = timeLeft <= 5, timeUrgent = timeLeft <= 10;
 
+  const previewCards = hoverCard && !play ? bestCapture(hoverCard, game.tableCards) : null;
+  const preview = previewCards ? new Set(previewCards.map(c => c.id)) : null;
+  const p1Panel = { score: game.playerScore + bonusPoints(game.playerCaptured), captured: game.playerCaptured, opponentCards: game.cpuCaptured.length, basras: game.playerBasras, streak: game.playerStreak };
+  const p2Panel = { score: game.cpuScore + bonusPoints(game.cpuCaptured), captured: game.cpuCaptured, opponentCards: game.playerCaptured.length, basras: game.cpuBasras, streak: game.cpuStreak };
+
   return (
+    <MotionConfig reducedMotion="user">
     <div dir="rtl" lang="he"
-      className="relative min-h-screen flex flex-col items-stretch select-none overflow-hidden"
-      style={{ background: "radial-gradient(ellipse at 50% 0%, #0d2e1a 0%, #071a0e 60%, #040d07 100%)", fontFamily: "'Segoe UI',Tahoma,Geneva,sans-serif" }}
+      className="relative h-dvh flex flex-col items-stretch select-none overflow-hidden"
+      style={{ background: SCREEN_BG, fontFamily: BODY, color: C.linen }}
       onClick={() => { try { if (audioCtx.current?.state === "suspended") audioCtx.current.resume(); } catch {} }}>
 
-      <EthiopianBackground />
-
-      <div className="relative z-10 flex flex-col flex-1 min-h-screen">
+      <TibebBand height={8} />
+      <div className="relative z-10 flex flex-col flex-1 min-h-0">
       <GoldFlash show={goldFlash} double={currentStreak >= 2} />
       <AnimatePresence>
         {fireActive && <FireOverlay key={fireKey} active streak={currentStreak} />}
@@ -1780,13 +1582,6 @@ export default function BasraGame() {
       {/* Basra Impact Pop */}
       <BasraPopup show={basraPopup.show} isPlayer={basraPopup.isPlayer} streak={basraPopup.streak} is7D={basraPopup.is7D} p2Label={basraPopup.p2Label} />
 
-      {/* Sweep animation for Jack/7♦ */}
-      <SweepOverlay
-        cards={sweepCards}
-        show={sweepShow}
-        isPlayer={sweepIsPlayer}
-        onDone={() => { setSweepShow(false); setSweepCards([]); }}
-      />
       <AnimatePresence>
         {showInfo && <InfoModal onClose={() => setShowInfo(false)} />}
       </AnimatePresence>
@@ -1807,7 +1602,7 @@ export default function BasraGame() {
         {game.phase === PHASE.GAME_END && (
           <EndScreen result={result} playerScore={game.playerScore} cpuScore={game.cpuScore}
             playerBasras={game.playerBasras} cpuBasras={game.cpuBasras}
-            playerCaptured={game.playerCaptured} cpuCaptured={game.cpuCaptured}
+            playerTotals={game.playerTotals} cpuTotals={game.cpuTotals}
             mode={mode} onRestart={restart} onMenu={goMenuDirect} />
         )}
       </AnimatePresence>
@@ -1824,18 +1619,10 @@ export default function BasraGame() {
 
       <ScreenShake shake={screenShake}>
       {/* Menu backdrop */}
-      <AnimatePresence>
-        {menuOpen && (
-          <motion.div
-            initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
-            className="fixed inset-0 z-40"
-            onClick={() => setMenuOpen(false)}
-          />
-        )}
-      </AnimatePresence>
+      {menuOpen && <div className="fixed inset-0 z-40" onClick={() => setMenuOpen(false)} />}
 
       {/* ── Header ── */}
-      <div className="relative flex items-center justify-between px-3 pt-3 pb-1.5">
+      <div className="relative flex items-center justify-between px-3 py-1.5 shrink-0">
         {/* Hamburger menu */}
         <div className="relative z-50">
           <button
@@ -1852,7 +1639,7 @@ export default function BasraGame() {
                 animate={{ opacity: 1, scale: 1, y: 0, transition: { type: "spring", stiffness: 320, damping: 22 } }}
                 exit={{ opacity: 0, scale: 0.9, y: -8, transition: { duration: 0.15 } }}
                 className="absolute top-full mt-2 right-0 flex flex-col overflow-hidden rounded-2xl border border-white/10 shadow-2xl"
-                style={{ background: "#0f1f12", minWidth: 160, zIndex: 9999 }}>
+                style={{ background: C.panel, minWidth: 160, zIndex: 9999 }}>
                 <button onClick={() => { setMenuOpen(false); goMenu(); }}
                   className="flex items-center gap-3 px-4 py-3 text-sm text-white/70 hover:bg-white/10 hover:text-white transition-all text-right w-full">
                   <ChevronLeft size={15} className="text-white/40" />
@@ -1874,77 +1661,27 @@ export default function BasraGame() {
             )}
           </AnimatePresence>
         </div>
-        {/* Title — absolutely centered regardless of side elements */}
-        <div className="absolute inset-x-0 flex flex-col items-center pointer-events-none">
-          <h1 className="text-lg sm:text-xl font-bold tracking-widest" style={{ color: "#d4af37", textShadow: "0 0 20px rgba(212,175,55,0.45)" }}>בסרה</h1>
-          {isMP && <span className="text-xs px-1.5 py-0.5 rounded-full bg-blue-500/20 text-blue-400/80 border border-blue-500/20">2P</span>}
-        </div>
-        <div className="relative z-10 w-16 sm:w-20 flex justify-end">
-          <StreakMeter streak={game.playerStreak} small />
+        <h1 className="absolute inset-x-0 text-center pointer-events-none" style={{ fontFamily: DISPLAY, fontSize: 24, color: C.straw }}>בסרה</h1>
+        <div className="flex items-center gap-1.5 text-sm font-bold" style={{ color: C.linen, "--w": "22px" }} aria-label={`${game.deck.length} קלפים בקופה`}>
+          <span>{game.deck.length}</span>
+          <div style={{ width: 22, height: 31, borderRadius: 3, padding: 2, background: C.linen, boxShadow: `-2px 2px 0 #cdbf9d` }}>
+            <div className="w-full h-full" style={{ backgroundImage: TIBEB, backgroundSize: "9px 4.500px" }} />
+          </div>
         </div>
       </div>
 
-      {/* ── Scores ── */}
-      {(() => {
-        // Live score = basra points already scored + bonus cards already captured
-        const livePScore = game.playerScore
-          + (game.playerCaptured.some(is2Spades) ? 2 : 0)
-          + (game.playerCaptured.some(is10Diamonds) ? 3 : 0)
-          + game.playerCaptured.filter(isAce).length
-          + game.playerCaptured.filter(isJack).length;
-        const liveCScore = game.cpuScore
-          + (game.cpuCaptured.some(is2Spades) ? 2 : 0)
-          + (game.cpuCaptured.some(is10Diamonds) ? 3 : 0)
-          + game.cpuCaptured.filter(isAce).length
-          + game.cpuCaptured.filter(isJack).length;
-        return (
-          <div className="flex gap-2 px-3 pb-2">
-            <ScoreBadge label={p1Label} score={livePScore} cards={game.playerCaptured.length}
-              isActive={isP1Turn} basras={game.playerBasras}
-              captured={game.playerCaptured} opponentCards={game.cpuCaptured.length} />
-            <ScoreBadge label={p2Label} score={liveCScore} cards={game.cpuCaptured.length}
-              isActive={isP2Turn || isCpuTurn} basras={game.cpuBasras}
-              captured={game.cpuCaptured} opponentCards={game.playerCaptured.length} />
-          </div>
-        );
-      })()}
-
-      {/* CPU / P2 streak */}
-      <AnimatePresence>
-        {game.cpuStreak >= 2 && (
-          <motion.div initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }}
-            className="flex justify-center mb-1">
-            <div className="flex items-center gap-2 px-3 py-1 rounded-full bg-red-900/30 border border-red-500/20">
-              <span className="text-xs text-red-400">{p2Label} ברצף</span>
-              <StreakMeter streak={game.cpuStreak} small />
-            </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
-
-      {/* ── Top Hand (CPU / inactive player) ── */}
-      <div className="px-3 mb-1.5">
-        <div className="flex items-center gap-2 mb-1">
-          <div className="text-xs text-white/40">{topLabel}</div>
-          {isCpuTurn && (
-            <motion.span animate={{ opacity: [0.4, 1, 0.4] }} transition={{ repeat: Infinity, duration: 0.9 }}
-              className="text-xs text-blue-400">חושב...</motion.span>
-          )}
-          {isMP && !isPassScreen && (
-            <div className="flex items-center gap-1 text-xs text-white/30">
-              <EyeOff size={10} /><span>מוסתר</span>
-            </div>
-          )}
-        </div>
-        <div className="flex gap-1.5 flex-wrap">
+      {/* ── Opponent ── */}
+      <div className="px-3 relative z-10 shrink-0">
+        <PlayerPanel label={topLabel} {...(bottomIsP1 ? p2Panel : p1Panel)}
+          active={isCpuTurn} status={isCpuTurn ? "חושב..." : null} />
+        <div className="flex justify-center mt-1.5" style={{ minHeight: `calc(${CARD_W.small} * 1.42)` }}>
           <AnimatePresence>
             {topHand.map((c, i) => (
-              <motion.div key={`${c.id}-${dealKey}`}
-                initial={{ opacity: 0, x: 60, y: -50, scale: 0.5, rotate: -12 + i * 4 }}
-                animate={{ opacity: 1, x: 0, y: 0, scale: 1, rotate: 0,
-                  transition: { delay: i * 0.09, type: "spring", stiffness: 300, damping: 22 } }}
-                exit={{ opacity: 0, x: 50, scale: 0.4, transition: { duration: 0.28 } }}>
-                <CardBack small />
+              <motion.div key={`${c.id}-${dealKey}`} style={{ marginInlineStart: i ? -6 : 0 }}
+                initial={{ opacity: 0, y: -40 }}
+                animate={{ opacity: 1, y: 0, rotate: ((topHand.length - 1) / 2 - i) * -5, transition: { delay: i * 0.07, type: "spring", stiffness: 300, damping: 24 } }}
+                exit={{ opacity: 0, y: 60, transition: { duration: 0.2 } }}>
+                <CardBack size="small" />
               </motion.div>
             ))}
           </AnimatePresence>
@@ -1952,131 +1689,68 @@ export default function BasraGame() {
       </div>
 
       {/* ── Table ── */}
-      <div className="flex-1 flex flex-col items-center justify-center px-3 py-1 min-h-0">
-        <motion.div
-          className="w-full rounded-2xl border relative flex items-center justify-center"
-          style={{ minHeight: "clamp(80px, 20vw, 120px)", padding: "clamp(8px, 2vw, 16px)",
-            background: "radial-gradient(ellipse at center,rgba(255,255,255,0.035) 0%,transparent 70%)" }}
-          animate={goldFlash ? { borderColor: ["rgba(255,210,0,0.9)", "rgba(255,255,255,0.08)"] } : { borderColor: "rgba(255,255,255,0.08)" }}
-          transition={{ duration: 1.0 }}>
-
-          {game.tableCards.length === 0 && <div className="text-white/15 text-sm italic">שולחן ריק</div>}
-
-          <div className="flex flex-wrap gap-1.5 sm:gap-2 justify-center items-center" style={{ paddingLeft: "clamp(44px, 12vw, 56px)" }}>
-            <AnimatePresence>
-              {game.tableCards.map((card, i) => (
-                <motion.div key={card.id}
-                  initial={{ opacity: 0, scale: 0.45, y: 28 }}
-                  animate={{ opacity: 1, scale: 1, y: 0, rotate: (i % 2 === 0 ? -2.5 : 2.5), transition: { delay: i * 0.06, type: "spring", stiffness: 210 } }}
-                  exit={{ opacity: 0, scale: 0.25, y: -38, transition: { duration: 0.32 } }}>
-                  <CardFace card={card} />
-                </motion.div>
-              ))}
-            </AnimatePresence>
-          </div>
-
-          {game.deck.length > 0 && (
-            <div className="absolute left-1 bottom-1 text-white/20 text-xs flex flex-col items-center gap-0.5 pointer-events-none"
-              style={{ zIndex: 0 }}>
-              <CardBack small /><span style={{ fontSize: "10px" }}>×{game.deck.length}</span>
-            </div>
-          )}
+      <div className="relative flex-1 min-h-0 flex items-center justify-center px-3">
+        <div className="absolute pointer-events-none" style={{ width: "min(116vw, 66dvh)", height: "min(116vw, 66dvh)", left: "50%", top: "50%", transform: "translate(-50%,-50%)" }}>
+          <Mesob style={{ width: "100%", height: "100%" }} />
+        </div>
+        {/* One cup of buna on each player's side */}
+        <BunaCup style={{ top: "clamp(-46px, -5.500dvh, -26px)", left: "calc(50% - min(116vw, 66dvh) * .34)" }} />
+        <BunaCup delay={0.6} style={{ bottom: 2, right: "calc(50% - min(116vw, 66dvh) * .34)" }} />
+        <motion.div animate={{ opacity: play || basraPopup.show ? 0.12 : 1 }} transition={{ duration: 0.15 }}
+          className="relative flex flex-wrap gap-1.5 sm:gap-2.5 justify-center items-center" style={{ maxWidth: 560 }}>
+          {game.tableCards.length === 0 && !play && <div className="text-sm font-bold" style={{ color: "rgba(251,245,230,.75)" }}>השולחן ריק</div>}
+          <AnimatePresence mode="popLayout">
+            {game.tableCards.map((card, i) => (
+              <motion.div key={card.id} layout
+                initial={{ opacity: 0, scale: 0.6, y: 40 }}
+                animate={{ opacity: preview && !preview.has(card.id) ? 0.55 : 1, scale: preview?.has(card.id) ? 1.07 : 1, y: 0, rotate: [-3, 2, -1.5, 3.5][i % 4], transition: { type: "spring", stiffness: 260, damping: 22 } }}
+                exit={{ opacity: 0, transition: { duration: 0.12 } }}>
+                <CardFace card={card} size={game.tableCards.length > 8 ? "crowded" : "table"} highlight={preview?.has(card.id)} />
+              </motion.div>
+            ))}
+          </AnimatePresence>
         </motion.div>
-
-        {/* Turn pill + countdown */}
-        <div className="mt-2 flex items-center gap-2">
-          <motion.div key={`${game.phase}-pill`} initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }}
-            className="px-3 py-1 rounded-full text-xs sm:text-sm font-semibold border transition-all duration-300"
-            style={{
-              background: (isP1Turn || isP2Turn) ? "rgba(212,175,55,0.15)" : "rgba(59,130,246,0.15)",
-              borderColor: (isP1Turn || isP2Turn)
-                ? (timeCritical && showCountdown ? "rgba(239,68,68,0.7)" : timeUrgent && showCountdown ? "rgba(249,115,22,0.6)" : "rgba(212,175,55,0.45)")
-                : "rgba(59,130,246,0.45)",
-              color: (isP1Turn || isP2Turn)
-                ? (timeCritical && showCountdown ? "#ef4444" : timeUrgent && showCountdown ? "#f97316" : "#d4af37")
-                : "#93c5fd",
-            }}>
-            {isP1Turn
-              ? (timeCritical && showCountdown ? "⚠️ שחק עכשיו!" : timeUrgent && showCountdown ? "מהר!" : isMP ? `תור ${p1Label}` : "תורך!")
-              : isP2Turn
-              ? (timeCritical && showCountdown ? "⚠️ שחק עכשיו!" : timeUrgent && showCountdown ? "מהר!" : `תור ${p2Label}`)
-              : `${p2Label} חושב...`}
-          </motion.div>
-          {showCountdown && <CountdownRing timeLeft={timeLeft} total={30} />}
-        </div>
+        <PlayedOverlay play={play} />
       </div>
 
-      {/* ── Bottom Hand (active player) ── */}
-      <div className="px-3 pt-1 pb-3">
-        <div className="flex items-center justify-center gap-2 mb-1.5">
-          <div className="text-xs text-white/40">הקלפים שלך</div>
-          {isMP && cardsRevealed && (
-            <div className="flex items-center gap-1 text-xs text-green-400/60">
-              <Eye size={10} /><span>גלוי</span>
-            </div>
+      {/* ── You ── */}
+      <div className="px-3 pt-1 relative z-10 shrink-0" style={{ paddingBottom: "max(12px, env(safe-area-inset-bottom))" }}>
+        <PlayerPanel label={bottomLabel} {...(bottomIsP1 ? p1Panel : p2Panel)}
+          active={showCountdown} showTime={showCountdown} timeLeft={timeLeft}
+          status={!showCountdown ? null : timeCritical ? "שחק עכשיו!" : "תורך!"} />
+        <div className="flex justify-center gap-1.5 mt-3" style={{ minHeight: `calc(${CARD_W.hand} * 1.42)` }}>
+          {isMP && !cardsRevealed ? bottomHand.map(c => <CardBack key={c.id} />) : (
+            <AnimatePresence mode="popLayout">
+              {bottomHand.map((card, i) => {
+                const isMyTurn = bottomIsP1 ? isP1Turn : isP2Turn;
+                const mid = (bottomHand.length - 1) / 2;
+                return (
+                  <motion.div key={`${card.id}-${dealKey}`} layout
+                    initial={{ opacity: 0, y: 90 }}
+                    animate={{ opacity: 1, filter: isMyTurn ? "brightness(1)" : "brightness(.72)", y: Math.abs(i - mid) * 4, rotate: (i - mid) * -2.5, transition: { delay: i * 0.05, type: "spring", stiffness: 280, damping: 22 } }}
+                    exit={{ opacity: 0, y: -110, transition: { duration: 0.18 } }}
+                    onHoverStart={() => isMyTurn && setHoverCard(card)} onHoverEnd={() => setHoverCard(null)}
+                    whileHover={isMyTurn ? { y: -14, transition: { duration: 0.12 } } : {}}
+                    whileTap={isMyTurn ? { y: -18 } : {}}>
+                    <CardFace card={card} size="hand"
+                      onClick={isMyTurn ? () => {
+                        setHoverCard(null);
+                        setGame(g => g ? { ...g, selectedCard: card } : g);
+                        setTimeout(() => playCardMove(card, bottomIsP1), 110);
+                      } : undefined}
+                      selected={game.selectedCard?.id === card.id}
+                      highlight={isMyTurn && canCapture(card, game.tableCards)} />
+                  </motion.div>
+                );
+              })}
+            </AnimatePresence>
           )}
         </div>
-
-        {/* Hidden state for Local MP when cards not revealed */}
-        <AnimatePresence mode="wait">
-          {isMP && !cardsRevealed ? (
-            <motion.div key="hidden"
-              initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.95 }}
-              className="flex gap-1.5 justify-center">
-              {bottomHand.map((c, i) => (
-                <motion.div key={c.id} initial={{ rotateY: 180 }} animate={{ rotateY: 0 }}
-                  transition={{ delay: i * 0.05, type: "spring" }}>
-                  <CardBack />
-                </motion.div>
-              ))}
-            </motion.div>
-          ) : (
-            <motion.div key="revealed"
-              initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }}
-              transition={{ duration: 0.3 }}
-              className="flex gap-1.5 sm:gap-2 flex-wrap justify-center">
-              <AnimatePresence>
-                {bottomHand.map((card, i) => {
-                  const cap = canCapture(card, game.tableCards);
-                  const isMyTurn = bottomIsP1 ? isP1Turn : isP2Turn;
-                  return (
-                    <motion.div key={`${card.id}-${dealKey}`}
-                      initial={{ opacity: 0, x: -80, y: 60, scale: 0.5, rotate: 10 - i * 4 }}
-                      animate={{ opacity: 1, x: 0, y: 0, scale: 1, rotate: 0,
-                        transition: { delay: i * 0.10, type: "spring", stiffness: 280, damping: 20 } }}
-                      exit={{ opacity: 0, x: -55, scale: 0.45, transition: { duration: 0.28 } }}
-                      whileHover={isMyTurn ? {
-                        y: -20, scale: 1.10,
-                        rotate: (i - bottomHand.length / 2) * 1.5,
-                        transition: { duration: 0.15, type: "spring", stiffness: 400, damping: 18 }
-                      } : {}}
-                      whileTap={isMyTurn ? { scale: 0.95, y: -10 } : {}}>
-                      <CardFace
-                        card={card}
-                        onClick={isMyTurn ? () => {
-                          if (bottomIsP1 && isP1Turn) {
-                            setGame(g => g ? { ...g, selectedCard: card } : g);
-                            setTimeout(() => playCardMove(card, true), 110);
-                          } else if (!bottomIsP1 && isP2Turn) {
-                            setGame(g => g ? { ...g, selectedCard: card } : g);
-                            setTimeout(() => playCardMove(card, false), 110);
-                          }
-                        } : undefined}
-                        selected={game.selectedCard?.id === card.id}
-                        highlight={cap && isMyTurn}
-                      />
-                    </motion.div>
-                  );
-                })}
-              </AnimatePresence>
-            </motion.div>
-          )}
-        </AnimatePresence>
       </div>
-
-      <div className="h-1 w-full" style={{ background: "linear-gradient(90deg,transparent,#d4af37,transparent)" }} />
       </ScreenShake>
+      <TibebBand height={8} />
       </div>
     </div>
+    </MotionConfig>
   );
 }
