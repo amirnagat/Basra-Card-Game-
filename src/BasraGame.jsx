@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback, useRef } from "react";
+import basraWordUrl from "./assets/basra-word.mp3";
 import { motion, AnimatePresence, MotionConfig } from "framer-motion";
 import "@fontsource/suez-one";
 import "@fontsource-variable/assistant";
@@ -31,10 +32,24 @@ function playCardRustle(ctx) {
     src.connect(f); f.connect(g); g.connect(ctx.destination); src.start();
   } catch {}
 }
+// The recorded word that is called out on every basra. Loaded once, on the first tap.
+let basraWord = null;
+async function loadBasraWord(ctx) {
+  try { basraWord = await ctx.decodeAudioData(await (await fetch(basraWordUrl)).arrayBuffer()); } catch { /* the fanfare still plays */ }
+}
+function playBasraWord(ctx, isPlayer) {
+  if (!ctx || !basraWord) return;
+  try {
+    const src = ctx.createBufferSource(), g = ctx.createGain();
+    src.buffer = basraWord; g.gain.value = isPlayer ? 1 : 0.55; // quieter when the opponent makes one
+    src.connect(g); g.connect(ctx.destination); src.start();
+  } catch {}
+}
 function playBasraFanfare(ctx, streak) {
   if (!ctx) return;
   try {
     const now = ctx.currentTime;
+    const out = ctx.createGain(); out.gain.value = basraWord ? 0.45 : 1; out.connect(ctx.destination); // lower, so the word is heard over it
     const freqs = streak >= 2 ? [523.25, 659.25, 783.99, 1046.5, 1318.51] : [523.25, 659.25, 783.99, 1046.5];
     freqs.forEach((freq, i) => {
       const o = ctx.createOscillator(), g = ctx.createGain();
@@ -42,13 +57,13 @@ function playBasraFanfare(ctx, streak) {
       const t = now + i * 0.1;
       g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(streak >= 2 ? 0.38 : 0.26, t + 0.03);
       g.gain.exponentialRampToValueAtTime(0.001, t + 0.42);
-      o.connect(g); g.connect(ctx.destination); o.start(t); o.stop(t + 0.45);
+      o.connect(g); g.connect(out); o.start(t); o.stop(t + 0.45);
     });
     if (streak >= 2) {
       const o = ctx.createOscillator(), g = ctx.createGain();
       o.type = "sine"; o.frequency.setValueAtTime(2093, now + 0.42); o.frequency.exponentialRampToValueAtTime(2793, now + 0.78);
       g.gain.setValueAtTime(0.16, now + 0.42); g.gain.exponentialRampToValueAtTime(0.001, now + 0.82);
-      o.connect(g); g.connect(ctx.destination); o.start(now + 0.42); o.stop(now + 0.85);
+      o.connect(g); g.connect(out); o.start(now + 0.42); o.stop(now + 0.85);
     }
   } catch {}
 }
@@ -1189,7 +1204,7 @@ export default function BasraGame() {
   const audioCtx = useRef(null);
 
   const audio = () => {
-    if (!audioCtx.current) audioCtx.current = createAudioCtx();
+    if (!audioCtx.current && (audioCtx.current = createAudioCtx())) loadBasraWord(audioCtx.current);
     try { if (audioCtx.current?.state === "suspended") audioCtx.current.resume(); } catch {}
     return audioCtx.current;
   };
@@ -1202,6 +1217,7 @@ export default function BasraGame() {
 
   const triggerBasraFX = useCallback((streak, isPlayer, did7D = false, p2Lbl = "מחשב") => {
     playBasraFanfare(audio(), streak);
+    playBasraWord(audio(), isPlayer);
     setGoldFlash(true); setTimeout(() => setGoldFlash(false), 1050);
     setCurrentStreak(streak);
     setScreenShake(false);
