@@ -2,9 +2,9 @@ import { useState, useEffect, useCallback, useRef } from "react";
 import { motion, AnimatePresence, MotionConfig } from "framer-motion";
 import "@fontsource/suez-one";
 import "@fontsource-variable/assistant";
-import { RefreshCw, Info, X, Flame, Eye, Users, ChevronLeft, Menu } from "lucide-react";
+import { RefreshCw, Info, X, Flame, Eye, Users, ChevronLeft, Menu, SmilePlus } from "lucide-react";
 import {
-  isJack, is7Diamonds, is2Spades, is10Diamonds, isAce, WIN_SCORE, PHASE, MODE, randomInt,
+  isJack, is7Diamonds, is2Spades, is10Diamonds, isAce, WIN_SCORE, PHASE, MODE, REACTIONS, randomInt,
   bestCapture, canCapture, cpuChooseCard, bonusPoints, matchWinner, initGame, applyMove,
 } from "./engine.js";
 import { onlineReady, savedRoom, forgetRoom, invitedCode, inviteLink, createRoom, findRoom, connectRoom } from "./online.js";
@@ -316,6 +316,61 @@ function PlayerPanel({ label, score, captured, opponentCards, basras, streak, ac
         </div>
       </div>
       <div className="shrink-0" style={{ width: 42 }}>{showTime && <CountdownRing timeLeft={timeLeft} total={30} />}</div>
+    </div>
+  );
+}
+
+// ─── Reactions between two online players ──────────────────────────────────────
+const REACTION_NAMES = ["צוחק", "כל הכבוד", "אש", "וואו", "עצוב", "כועס", "בונה", "שלום"];
+
+function ReactionRow({ onReact, disabled, className = "", style }) {
+  return (
+    <div dir="ltr" className={`grid ${className}`} style={style}>
+      {REACTIONS.map((r, i) => (
+        <button key={r} onClick={() => onReact(i)} disabled={disabled} aria-label={REACTION_NAMES[i]}
+          className="flex items-center justify-center leading-none transition active:scale-90 disabled:opacity-40" style={{ height: 48, minWidth: 0, fontSize: "inherit" }}>{r}</button>
+      ))}
+    </div>
+  );
+}
+
+function ReactionPicker({ onReact, disabled }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      {open && <div className="fixed inset-0 z-30" onClick={() => setOpen(false)} />}
+      <div className="absolute z-40" style={{ left: 12, bottom: 6 }} onKeyDown={(e) => { if (e.key === "Escape") setOpen(false); }}>
+        {open && (
+          <motion.div initial={{ opacity: 0, scale: 0.85 }} animate={{ opacity: 1, scale: 1, transition: { duration: 0.13 } }} className="absolute"
+            style={{ bottom: 54, left: 0, transformOrigin: "0% 100%" }}>
+            <ReactionRow onReact={(i) => { setOpen(false); onReact(i); }} disabled={disabled} className="grid-cols-4 p-1.5 text-3xl"
+              style={{ width: 236, background: C.night, borderRadius: 14, boxShadow: `0 0 0 1.5px ${C.straw}, 0 10px 30px rgba(0,0,0,.6)` }} />
+          </motion.div>
+        )}
+        <button onClick={() => setOpen(o => !o)} aria-label="לשלוח אימוג'י" aria-expanded={open} className="flex items-center justify-center"
+          style={{ width: 46, height: 46, borderRadius: 14, background: open ? C.straw : C.night, color: open ? C.night : C.straw, boxShadow: `0 0 0 1.5px ${C.straw}, 0 4px 12px rgba(0,0,0,.45)` }}>
+          <SmilePlus size={24} />
+        </button>
+      </div>
+    </>
+  );
+}
+
+// Appears next to whoever sent it, above everything else, and never blocks a tap
+function ReactionBubble({ reaction, mine }) {
+  return (
+    <div className="fixed inset-x-0 z-[70] flex justify-center pointer-events-none" role="status" style={mine ? { bottom: "31dvh" } : { top: "15dvh" }}>
+      <AnimatePresence mode="popLayout">
+        {reaction && (
+          <motion.div key={reaction.id} initial={{ scale: 0.2, opacity: 0, y: mine ? 30 : -30 }}
+            animate={{ scale: 1, opacity: 1, y: 0, transition: { type: "spring", stiffness: 380, damping: 15 } }}
+            exit={{ scale: 0.6, opacity: 0, transition: { duration: 0.25 } }}
+            className="flex items-center justify-center" aria-label={`${mine ? "שלחת" : "היריב"}: ${REACTION_NAMES[reaction.i]}`}
+            style={{ width: 84, height: 84, fontSize: 50, lineHeight: 1, borderRadius: "50%", background: C.linen, boxShadow: `0 0 0 3px ${mine ? C.straw : C.thread}, 0 10px 26px rgba(0,0,0,.55)` }}>
+            {REACTIONS[reaction.i]}
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }
@@ -751,7 +806,7 @@ function InfoModal({ onClose }) {
   );
 }
 
-function EndScreen({ result, playerScore, cpuScore, playerBasras, cpuBasras, mode, onRestart, onMenu, playerTotals, cpuTotals, online }) {
+function EndScreen({ result, playerScore, cpuScore, playerBasras, cpuBasras, mode, onRestart, onMenu, playerTotals, cpuTotals, online, reactions }) {
   const isMP = mode === MODE.LOCAL_MP;
   const p1Label = isMP ? "שחקן 1" : "אתה";
   const p2Label = isMP ? "שחקן 2" : online ? "היריב" : "מחשב";
@@ -800,6 +855,7 @@ function EndScreen({ result, playerScore, cpuScore, playerBasras, cpuBasras, mod
           {online && !gone && (asked || invited) && <p className="text-sm mt-2 font-bold" role="status" style={{ color: C.straw }}>{asked ? "מחכים שהיריב יסכים..." : "היריב רוצה עוד משחק!"}</p>}
           {online?.over?.gone && <p className="text-sm mt-2" style={{ color: C.linen }}>היריב יצא.</p>}
         </div>
+        {online && !gone && reactions}
 
         {/* Score columns */}
         <div className="flex gap-3 px-4 pb-4 text-right">
@@ -1084,6 +1140,8 @@ export default function BasraGame() {
   const TURN_SECONDS = 30;
 
   // Online game against a friend. The server holds the real game; this is only what it shows us
+  const [reactions, setReactions] = useState({ me: null, opponent: null });
+  const [reactWait, setReactWait] = useState(false); // short pause between reactions
   const [online, setOnline] = useState({ code: invitedCode, invited: !!invitedCode, connected: false, error: null, opponent: null, awayUntil: null, over: null, again: null });
   const [creating, setCreating] = useState(false);
   const room = useRef(null);
@@ -1252,7 +1310,18 @@ export default function BasraGame() {
   };
 
   // ── Online ──
+  const showReaction = (who, i) => {
+    if (!(i in REACTIONS)) return;
+    const id = Date.now();
+    setReactions(r => ({ ...r, [who]: { i, id } }));
+    setTimeout(() => setReactions(r => r[who]?.id === id ? { ...r, [who]: null } : r), 2600);
+  };
+  const react = (i) => {
+    if (reactWait || !room.current?.react(i)) return;
+    showReaction("me", i); setReactWait(true); setTimeout(() => setReactWait(false), 1200);
+  };
   const resetEffects = () => {
+    setReactions({ me: null, opponent: null });
     setToasts([]); setGoldFlash(false); setFireActive(false); setCurrentStreak(0);
     setScreenShake(false); setBasraPopup({ show: false, isPlayer: true, streak: 1 });
     clearTimeout(playTimer.current); clearTimeout(fxTimer.current); setPlay(null); setHoverCard(null);
@@ -1266,6 +1335,7 @@ export default function BasraGame() {
       onLink: (connected) => { if (!connected) fresh = true; setOnline(o => ({ ...o, connected })); },
       onError: (error) => { room.current = null; setGame(null); setMode(null); setScreen("lobby"); setOnline(o => ({ ...o, error, invited: false })); },
       onTimeout: () => { playTimeoutBuzz(audio()); addToast("הזמן נגמר! שוחק קלף אקראי", "⏱️"); },
+      onReact: (i) => showReaction("opponent", i),
       onState: (m) => {
         setOnline(o => ({ ...o, connected: true, opponent: m.opponent, over: m.over, again: m.again,
           short: m.short ?? null, seated: m.status === "waiting" && m.seated === 2,
@@ -1411,9 +1481,11 @@ export default function BasraGame() {
           <EndScreen result={result} playerScore={game.playerScore} cpuScore={game.cpuScore}
             playerBasras={game.playerBasras} cpuBasras={game.cpuBasras}
             playerTotals={game.playerTotals} cpuTotals={game.cpuTotals}
-            mode={mode} online={isOnline ? online : null} onRestart={isOnline ? () => { audio(); room.current?.again(); } : restart} onMenu={goMenuDirect} />
+            mode={mode} online={isOnline ? online : null} onRestart={isOnline ? () => { audio(); room.current?.again(); } : restart} onMenu={goMenuDirect}
+            reactions={<ReactionRow onReact={react} disabled={reactWait || !online.connected} className="grid-cols-8 px-3 pb-3 text-2xl" />} />
         )}
       </AnimatePresence>
+      {isOnline && <><ReactionBubble reaction={reactions.opponent} /><ReactionBubble reaction={reactions.me} mine /></>}
 
       {/* Pass-device overlay */}
       <AnimatePresence>
@@ -1521,6 +1593,7 @@ export default function BasraGame() {
           </AnimatePresence>
         </motion.div>
         <PlayedOverlay play={play} />
+        {isOnline && game.phase !== PHASE.GAME_END && <ReactionPicker onReact={react} disabled={reactWait || !online.connected} />}
         {isOnline && game.phase !== PHASE.GAME_END && <ConnectionNotice connected={online.connected} awayUntil={online.awayUntil} />}
       </div>
 

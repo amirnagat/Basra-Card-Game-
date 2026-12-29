@@ -204,6 +204,9 @@ export function matchWinner(playerScore, cpuScore) {
 // ═══════════════════════════════════════════════════════════════════════════════
 // GAME PHASES
 // ═══════════════════════════════════════════════════════════════════════════════
+// Reactions in online games. Only the position in this list travels, never free text.
+export const REACTIONS = ["😂", "👏", "🔥", "😮", "😢", "😡", "☕", "👋"];
+
 export const PHASE = {
   PLAYER_TURN: "player_turn",
   CPU_TURN: "cpu_turn",

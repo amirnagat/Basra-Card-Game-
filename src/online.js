@@ -36,7 +36,7 @@ export async function findRoom(digits) {
   return (await res.json()).code;
 }
 
-export function connectRoom(code, { onState, onError, onLink, onTimeout }) {
+export function connectRoom(code, { onState, onError, onLink, onTimeout, onReact }) {
   let ws = null, done = false, tries = 0, retry = null, beat = null, lastPong = 0;
   const open = () => {
     clearTimeout(retry); clearInterval(beat);
@@ -57,6 +57,7 @@ export function connectRoom(code, { onState, onError, onLink, onTimeout }) {
       const m = JSON.parse(e.data);
       if (m.t === "seat") saveRoom({ code, token: m.token });
       else if (m.t === "timeout") onTimeout();
+      else if (m.t === "react") onReact(m.i);
       else if (m.t === "state") { tries = 0; onLink(true); onState(m); }
       else if (m.t === "error") { done = true; if (m.error !== "replaced") forgetRoom(); onError(m.error); }
     };
@@ -78,6 +79,7 @@ export function connectRoom(code, { onState, onError, onLink, onTimeout }) {
   const send = (m) => { if (ws?.readyState !== WebSocket.OPEN) return false; ws.send(JSON.stringify(m)); return true; };
   return {
     play: (cardId) => send({ t: "play", card: cardId }),
+    react: (i) => send({ t: "react", i }),
     again: () => send({ t: "again" }),
     leave() { send({ t: "leave" }); forgetRoom(); this.stop(); },
     stop() {

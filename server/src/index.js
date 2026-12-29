@@ -1,7 +1,7 @@
 // Online rooms for Basra. One Durable Object = one room with two seats.
 // The server deals, checks every move, and sends each player only what that player may see.
 import { DurableObject } from "cloudflare:workers";
-import { initGame, applyMove, viewFor, matchWinner, randomInt, MODE, PHASE } from "../../src/engine.js";
+import { initGame, applyMove, viewFor, matchWinner, randomInt, REACTIONS, MODE, PHASE } from "../../src/engine.js";
 
 const CODE = /^[a-z2-9]{12}$/;                       // ~59 random bits: a room cannot be guessed
 const SHORT = /^[0-9]{6}$/;                         // easy to read out loud, so it is short-lived and rate limited
@@ -9,6 +9,7 @@ const ALPHABET = "abcdefghjkmnpqrstuvwxyz23456789";   // no look-alike character
 const MAX_MESSAGE = 300;            // characters
 const MAX_SOCKETS = 6;              // per room
 const FLOOD = { count: 25, ms: 5000 };
+const REACTION_GAP_MS = 1000;       // one reaction per second
 const MAX_IDLE_TURNS = 3;           // turns in a row that ran out of time
 const STALE_MS = 25_000;            // no ping for this long = phone asleep or offline
 const WAIT_MS = 60 * 60_000;        // an invitation lives one hour
@@ -130,6 +131,7 @@ export class Room extends DurableObject {
     if (msg.t === "join") return this.join(ws, room, msg);
     if (at.seat === null) return this.end(ws, "bad");
     if (msg.t === "play") return this.play(ws, room, at.seat, msg);
+    if (msg.t === "react") return this.react(ws, room, at, msg);
     if (msg.t === "again") return this.again(room, at.seat);
     if (msg.t === "leave") return this.leave(room, at.seat);
     return this.end(ws, "bad");
@@ -222,6 +224,14 @@ export class Room extends DurableObject {
     }
     room.seats[seat].idle = 0;
     await this.commit(room);
+  }
+
+  // Passed on to the opponent and not stored
+  react(ws, room, at, msg) {
+    const now = Date.now();
+    if (room.status === "waiting" || !Number.isInteger(msg.i) || !(msg.i in REACTIONS) || now - (at.reactedAt ?? 0) < REACTION_GAP_MS) return;
+    ws.serializeAttachment({ ...at, reactedAt: now });
+    for (const other of this.socketsOf(1 - at.seat)) this.send(other, { t: "react", i: msg.i });
   }
 
   async again(room, seat) {

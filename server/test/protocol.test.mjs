@@ -59,6 +59,16 @@ const pair = async () => { const code = await create(); const a = await new P(co
   const f = new P(await create()); await f.join(); for (let i = 0; i < 60; i++) f.send({ t: "again" }); await sleep(200); ok("flooding closes the connection", f.error === "flood");
   a.kill(); b.kill();
 }
+{ // reactions
+  const [code, a, b] = await pair(), got = (p) => p.log.filter(m => m.t === "react"), before = JSON.stringify(b.s);
+  a.send({ t: "react", i: 2 }); await sleep(100); ok("a reaction reaches only the opponent", got(b).length === 1 && got(b)[0].i === 2 && got(a).length === 0);
+  a.send({ t: "react", i: 3 }); a.send({ t: "react", i: 4 }); await sleep(100); ok("reactions sent too fast are dropped", got(b).length === 1);
+  await sleep(1000); for (const i of [99, -1, 1.5, "0", "<b>", null, "length", { a: 1 }]) a.send({ t: "react", i }); await sleep(150);
+  ok("only reactions from the list pass", got(b).length === 1 && a.ws.readyState === 1);
+  a.send({ t: "react", i: 0 }); await sleep(100); ok("the next reaction passes, game unchanged", got(b).length === 2 && JSON.stringify(b.s) === before);
+  const x = await new P(code); await x.open; x.send({ t: "react", i: 1 }); await sleep(100); ok("a stranger cannot react", x.error === "bad" && got(a).length === 0);
+  a.kill(); b.kill();
+}
 { // six-digit codes (SHORT_CODE_SECONDS:8)
   const look = (d, origin = ORIGIN) => fetch(`${BASE}/codes/${d}`, { headers: { Origin: origin } });
   const code = await create(), a = await new P(code).join(); await sleep(200); const first = a.s.short;
