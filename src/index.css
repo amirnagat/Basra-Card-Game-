@@ -30,7 +30,7 @@ body {
 /* The table fills the screen. On a very short one (phone on its side, browser zoomed in) it keeps its height and scrolls. */
 .game-screen { overflow: hidden; }
 .game-table { min-height: 0; }
-@media (max-height: 535px) {
+@media (max-height: 33.5em) { /* em: also when the text is enlarged in the browser */
   .game-screen { overflow: hidden auto; }
-  .game-table { min-height: 520px; }
+  .game-table { min-height: calc(240px + 17.5rem); } /* 520px with normal text, more with large text */
 }

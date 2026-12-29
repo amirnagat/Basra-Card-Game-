@@ -1,9 +1,9 @@
-import { useState, useEffect, useCallback, useRef } from "react";
+import { useState, useEffect, useCallback, useRef, useSyncExternalStore } from "react";
 import basraWordUrl from "./assets/basra-word.mp3";
 import { motion, AnimatePresence, MotionConfig, useReducedMotion } from "framer-motion";
 import "@fontsource/suez-one";
 import "@fontsource-variable/assistant";
-import { RefreshCw, Info, X, Flame, Eye, Users, ChevronLeft, Menu, SmilePlus, Timer, Volume2, VolumeX } from "lucide-react";
+import { RefreshCw, Info, X, Flame, Eye, Users, ChevronLeft, Menu, SmilePlus, Timer, Volume2, VolumeX, Sparkles } from "lucide-react";
 import {
   isJack, is7Diamonds, is2Spades, is10Diamonds, isAce, WIN_SCORE, PHASE, MODE, REACTIONS, randomInt,
   bestCapture, canCapture, cpuChooseCard, bonusPoints, matchWinner, initGame, applyMove,
@@ -185,7 +185,7 @@ function Mesob({ style }) {
 // Buna: Ethiopian coffee in a sini (a small cup without a handle), seen from above like the table
 const SINI_DIAMONDS = Array.from({ length: 14 }, (_, i) => (i * 360) / 14);
 function BunaCup({ style, delay = 0 }) {
-  const calm = useReducedMotion();
+  const calm = useCalm();
   return (
     <svg aria-hidden="true" viewBox="-50 -50 100 100" className="absolute pointer-events-none"
       style={{ width: "clamp(42px, min(16vw, 9dvh), 76px)", overflow: "visible", ...style }}>
@@ -437,6 +437,21 @@ function PlayedOverlay({ play }) {
 
 // Fire particles
 const FIRE_COLORS = ["#ff9500", "#ff6000", "#ff3d00", "#ffcc00", "#ff4500"];
+// "Fewer effects": chosen in the game menu, or by the device's reduce-motion setting
+const calmChoice = {
+  on: (() => { try { return localStorage.getItem("basra-effects") === "off"; } catch { return false; } })(),
+  listeners: new Set(),
+  subscribe: (f) => { calmChoice.listeners.add(f); return () => calmChoice.listeners.delete(f); },
+  get: () => calmChoice.on,
+  toggle: () => {
+    calmChoice.on = !calmChoice.on;
+    try { calmChoice.on ? localStorage.setItem("basra-effects", "off") : localStorage.removeItem("basra-effects"); } catch { /* private mode */ }
+    calmChoice.listeners.forEach(f => f());
+  },
+};
+const useCalmChoice = () => useSyncExternalStore(calmChoice.subscribe, calmChoice.get);
+function useCalm() { const chosen = useCalmChoice(), device = useReducedMotion(); return chosen || device; }
+
 function FireParticle({ x, y, delay, size, color, drift, dist }) {
   return (
     <motion.div
@@ -449,7 +464,7 @@ function FireParticle({ x, y, delay, size, color, drift, dist }) {
   );
 }
 function FireOverlay({ active, streak }) {
-  const calm = useReducedMotion();
+  const calm = useCalm();
   if (!active || calm) return null;
   const count = streak >= 3 ? 42 : 28;
   const w = typeof window !== "undefined" ? window.innerWidth : 400;
@@ -468,7 +483,7 @@ function FireOverlay({ active, streak }) {
 }
 
 function GoldFlash({ show, double: dbl }) {
-  const calm = useReducedMotion(); // no flashing for people who asked their device for less motion
+  const calm = useCalm(); // no flashing for people who asked their device for less motion
   if (calm) return null;
   return (
     <AnimatePresence>
@@ -489,7 +504,9 @@ function GoldFlash({ show, double: dbl }) {
 
 // ─── Screen Shake ─────────────────────────────────────────────────────────────
 // Wraps children and shakes the entire view on demand via shakeKey prop
-function ScreenShake({ shake, children }) {
+function ScreenShake({ shake: asked, children }) {
+  const calm = useCalm();
+  const shake = !calm && asked;
   const shakeAnim = shake ? {
     x: [0, -8, 10, -10, 8, -6, 6, -4, 3, -2, 0],
     y: [0, 4, -6, 5, -4, 3, -3, 2, -1, 1, 0],
@@ -1162,7 +1179,8 @@ function Lobby({ code, short, seated, invited, error, connected, onJoin, onBack 
 // ═══════════════════════════════════════════════════════════════════════════════
 // MAIN COMPONENT
 // ═══════════════════════════════════════════════════════════════════════════════
-export default function BasraGame() {
+function Game() {
+  const fewerEffects = useCalmChoice();
   const [screen, setScreen] = useState(invitedCode && onlineReady ? "lobby" : "menu"); // "menu" | "lobby" | "game"
   const [mode, setMode] = useState(null);
   const [game, setGame] = useState(null);
@@ -1511,7 +1529,7 @@ export default function BasraGame() {
   const p2Panel = { score: game.cpuScore + bonusPoints(game.cpuCaptured), captured: game.cpuCaptured, opponentCards: game.playerCaptured.length, basras: game.cpuBasras, streak: game.cpuStreak };
 
   return (
-    <MotionConfig reducedMotion="user">
+    <>
     <div dir="rtl" lang="he"
       className="game-screen relative h-dvh flex flex-col items-stretch select-none"
       style={{ background: SCREEN_BG, fontFamily: BODY, color: C.linen }}
@@ -1589,8 +1607,8 @@ export default function BasraGame() {
                 initial={{ opacity: 0, scale: 0.9, y: -8 }}
                 animate={{ opacity: 1, scale: 1, y: 0, transition: { type: "spring", stiffness: 320, damping: 22 } }}
                 exit={{ opacity: 0, scale: 0.9, y: -8, transition: { duration: 0.15 } }}
-                className="absolute top-full mt-2 right-0 flex flex-col overflow-hidden rounded-2xl border border-white/10 shadow-2xl"
-                style={{ background: C.panel, minWidth: 160, zIndex: 9999 }}>
+                className="absolute top-full mt-2 right-0 flex flex-col overflow-x-hidden overflow-y-auto whitespace-nowrap rounded-2xl [&_svg]:shrink-0 border border-white/10 shadow-2xl"
+                style={{ background: C.panel, minWidth: 160, maxWidth: "86vw", maxHeight: "calc(100dvh - 90px)", zIndex: 9999 }}>
                 <button onClick={() => { setMenuOpen(false); goMenu(); }}
                   className="flex items-center gap-3 px-4 py-3 text-sm text-white/70 hover:bg-white/10 hover:text-white transition-all text-right w-full">
                   <ChevronLeft size={15} className="text-white/40" />
@@ -1615,6 +1633,12 @@ export default function BasraGame() {
                   className="flex items-center gap-3 px-4 py-3 text-sm text-white/70 hover:bg-white/10 hover:text-white transition-all text-right w-full">
                   {soundOn ? <VolumeX size={15} className="text-white/40" /> : <Volume2 size={15} className="text-white/40" />}
                   {soundOn ? "להשתיק צלילים" : "להחזיר צלילים"}
+                </button>
+                <div className="h-px mx-3" style={{ background: "rgba(255,255,255,0.06)" }} />
+                <button onClick={() => { setMenuOpen(false); calmChoice.toggle(); }}
+                  className="flex items-center gap-3 px-4 py-3 text-sm text-white/70 hover:bg-white/10 hover:text-white transition-all text-right w-full">
+                  <Sparkles size={15} className="text-white/40" />
+                  {fewerEffects ? "להחזיר אפקטים" : "פחות אפקטים"}
                 </button>
                 <div className="h-px mx-3" style={{ background: "rgba(255,255,255,0.06)" }} />
                 <button onClick={() => { setMenuOpen(false); setShowInfo(true); }}
@@ -1718,6 +1742,11 @@ export default function BasraGame() {
       <TibebBand height={8} />
       </div>
     </div>
-    </MotionConfig>
+    </>
   );
+}
+
+export default function BasraGame() {
+  const calm = useCalm();
+  return <MotionConfig reducedMotion={calm ? "always" : "user"}><Game /></MotionConfig>;
 }
