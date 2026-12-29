@@ -6,6 +6,7 @@ export default defineConfig({
   build: {
     outDir: 'dist',
     sourcemap: false,
+    rollupOptions: { input: ['index.html', 'privacy.html'] },
     assetsInlineLimit: 0, // keep fonts as files: the CSP blocks data: fonts
   }
 })

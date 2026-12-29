@@ -1006,7 +1006,7 @@ function ModeSelector({ onSelect, onFriend, onCode, onResume, creating }) {
         <button onClick={() => setShowInfo(true)} className="flex items-center gap-2 px-4 py-2 text-base font-bold" style={{ color: C.linen }}>
           <Info size={16} />חוקי המשחק
         </button>
-        <p className="text-sm" style={{ color: "rgba(251,245,230,.7)" }}>נוצר ע"י <span className="font-bold" style={{ color: C.straw }}>אמיר נגט</span></p>
+        <p className="text-sm" style={{ color: "rgba(251,245,230,.7)" }}>נוצר ע"י <span className="font-bold" style={{ color: C.straw }}>אמיר נגט</span><a href="/privacy" className="underline underline-offset-4 py-1" style={{ marginInlineStart: 14 }}>מדיניות פרטיות</a></p>
       </div>
       <TibebBand height={12} />
     </div>

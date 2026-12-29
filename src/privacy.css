@@ -1,0 +1,19 @@
+@import "@fontsource/suez-one/hebrew-400.css";
+@import "@fontsource-variable/assistant";
+
+* { box-sizing: border-box; }
+html { background: #1a080c; -webkit-text-size-adjust: 100%; }
+body { margin: 0; color: #fbf5e6; font: 18px/1.65 'Assistant Variable', 'Segoe UI', Tahoma, sans-serif; }
+main { max-width: 640px; margin: 0 auto; padding: 24px 24px max(56px, env(safe-area-inset-bottom)); }
+h1, h2 { font-family: 'Suez One', 'Assistant Variable', serif; font-weight: 400; color: #e3ad4a; line-height: 1.2; }
+h1 { font-size: 40px; margin: 28px 0 4px; }
+h2 { font-size: 23px; margin: 36px 0 6px; }
+p { margin: 0 0 12px; }
+ul { margin: 0 0 12px; padding-inline-start: 22px; }
+li { margin-bottom: 6px; }
+li::marker { color: #e3ad4a; }
+.date { color: rgba(251, 245, 230, .7); font-size: 16px; }
+.lead { font-size: 20px; margin-top: 20px; }
+a { color: #e3ad4a; text-underline-offset: 4px; }
+a:focus-visible { outline: 2px solid #e3ad4a; outline-offset: 4px; border-radius: 4px; }
+.back { display: inline-block; padding: 8px 0; font-weight: 700; }
