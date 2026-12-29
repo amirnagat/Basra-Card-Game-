@@ -4,6 +4,7 @@ import { DurableObject } from "cloudflare:workers";
 import { initGame, applyMove, viewFor, matchWinner, randomInt, MODE, PHASE } from "../../src/engine.js";
 
 const CODE = /^[a-z2-9]{12}$/;                       // ~59 random bits: a room cannot be guessed
+const SHORT = /^[0-9]{6}$/;                         // easy to read out loud, so it is short-lived and rate limited
 const ALPHABET = "abcdefghjkmnpqrstuvwxyz23456789";   // no look-alike characters
 const MAX_MESSAGE = 300;            // characters
 const MAX_SOCKETS = 6;              // per room
@@ -31,8 +32,16 @@ export default {
     if (url.pathname === "/rooms" && request.method === "POST") {
       if (!(await env.CREATE_LIMIT.limit({ key: ip })).success) return reply(429, { error: "busy" });
       const code = newCode();
-      await env.ROOMS.get(env.ROOMS.idFromName(code)).create();
+      await env.ROOMS.get(env.ROOMS.idFromName(code)).create(code);
       return reply(201, { code });
+    }
+
+    // Six digits -> the real room code. Few tries per minute, so codes cannot be guessed one by one.
+    const s = url.pathname.match(/^\/codes\/([^/]+)$/);
+    if (s && request.method === "GET") {
+      if (!(await env.GUESS_LIMIT.limit({ key: ip })).success) return reply(429, { error: "tries" });
+      const code = SHORT.test(s[1]) ? await env.SHORT_CODES.get(env.SHORT_CODES.idFromName(s[1])).find() : null;
+      return code ? reply(200, { code }) : reply(404, { error: "code" });
     }
 
     const m = url.pathname.match(/^\/rooms\/([^/]+)$/);
@@ -46,27 +55,46 @@ export default {
   },
 };
 
+// One object per six-digit code: remembers which room it opens, until it expires or the friend has joined
+export class ShortCode extends DurableObject {
+  async find() {
+    const c = await this.ctx.storage.get("code");
+    return c && c.until > Date.now() ? c.room : null;
+  }
+  async claim(room, until) {
+    if (await this.find()) return false; // in use by another room
+    await this.ctx.storage.put("code", { room, until });
+    await this.ctx.storage.setAlarm(until);
+    return true;
+  }
+  async release(room) { if ((await this.find()) === room) await this.clear(); }
+  async alarm() { if (!(await this.find())) await this.clear(); }
+  async clear() { await this.ctx.storage.deleteAlarm(); await this.ctx.storage.deleteAll(); }
+}
+
 export class Room extends DurableObject {
   constructor(ctx, env) {
     super(ctx, env);
     this.turnMs = Number(env.TURN_SECONDS) * 1000;
     this.awayMs = Number(env.AWAY_SECONDS) * 1000;
+    this.shortMs = Number(env.SHORT_CODE_SECONDS) * 1000;
     // Answers heartbeats without waking the room
     ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair("ping", "pong"));
   }
 
-  // room = { status: waiting|playing|over, seats: [{hash, awayUntil, idle}], first, game, turnEndsAt, turnLeft, over, again, expires }
+  // room = { status: waiting|playing|over, seats: [{hash, awayUntil, idle}], first, game, turnEndsAt, turnLeft, over, again, expires, code, short: {digits, until} }
   load() { return this.ctx.storage.get("room"); }
 
-  async create() {
+  async create(code) {
     if (await this.load()) return;
-    await this.save({ status: "waiting", seats: [], first: 0, game: null, turnEndsAt: null, turnLeft: null, over: null, again: [false, false], expires: Date.now() + WAIT_MS });
+    await this.save({ code, short: null, status: "waiting", seats: [], first: 0, game: null, turnEndsAt: null, turnLeft: null, over: null, again: [false, false], expires: Date.now() + WAIT_MS });
   }
 
   async save(room) {
     await this.ctx.storage.put("room", room);
     const times = [room.expires];
     if (room.status === "playing") times.push(room.turnEndsAt, ...room.seats.map(s => s.awayUntil));
+    if (room.status === "waiting") times.push(room.short?.until);
     await this.ctx.storage.setAlarm(Math.min(...times.filter(Boolean)));
   }
 
@@ -129,7 +157,30 @@ export class Room extends DurableObject {
       room.turnEndsAt = Date.now() + Math.max(room.turnLeft, 5000); // the clock stood still while away
       room.turnLeft = null;
     }
+    const used = room.seats.length === 2 ? room.short : null;
+    if (used) room.short = null;
     await this.commit(room);
+    if (used) await this.release(room.code, used);
+    else if (room.status === "waiting" && room.seats.length === 1) await this.issueShort();
+  }
+
+  codeObject(digits) { return this.env.SHORT_CODES.get(this.env.SHORT_CODES.idFromName(digits)); }
+  async release(code, short) { try { await this.codeObject(short.digits).release(code); } catch { /* expires by itself */ } }
+
+  // Gives a waiting room its six digits, and new ones when they expire
+  async issueShort() {
+    await this.ctx.blockConcurrencyWhile(async () => {
+      const room = await this.load();
+      if (!room?.code || room.status !== "waiting" || room.seats.length !== 1 || room.short?.until > Date.now()) return;
+      room.short = null;
+      try {
+        for (let i = 0; i < 5 && !room.short; i++) {
+          const digits = String(randomInt(1_000_000)).padStart(6, "0"), until = Date.now() + this.shortMs;
+          if (await this.codeObject(digits).claim(room.code, until)) room.short = { digits, until };
+        }
+      } catch { /* the link still works */ }
+      await this.commit(room);
+    });
   }
 
   deal(room) {
@@ -216,6 +267,11 @@ export class Room extends DurableObject {
     const room = await this.load(), now = Date.now();
     if (!room) return;
     if (room.expires <= now) return this.destroy("missing");
+    if (room.status === "waiting" && room.short && room.short.until <= now) {
+      room.short = null;
+      await this.commit(room);
+      return this.socketsOf(0).length ? this.issueShort() : undefined; // otherwise when the player is back
+    }
     if (room.status !== "playing") return this.save(room);
 
     const gone = room.seats.findIndex(s => s.awayUntil && s.awayUntil <= now);
@@ -239,6 +295,8 @@ export class Room extends DurableObject {
   }
 
   async destroy(error) {
+    const room = await this.load();
+    if (room?.short) await this.release(room.code, room.short);
     for (const ws of this.ctx.getWebSockets()) this.end(ws, error);
     await this.ctx.storage.deleteAlarm();
     await this.ctx.storage.deleteAll();
@@ -248,6 +306,7 @@ export class Room extends DurableObject {
     const now = Date.now(), other = room.seats[1 - seat];
     return {
       t: "state", status: room.status,
+      short: room.status === "waiting" && seat === 0 ? room.short?.digits ?? null : null, seated: room.seats.length,
       view: room.game && viewFor(room.game, this.side(room, seat)),
       turnMs: room.turnEndsAt ? Math.max(0, room.turnEndsAt - now) : null,
       opponent: { here: this.socketsOf(1 - seat).length > 0, awayMs: other?.awayUntil ? Math.max(0, other.awayUntil - now) : null },

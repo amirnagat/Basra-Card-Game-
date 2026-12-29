@@ -7,7 +7,7 @@ import {
   isJack, is7Diamonds, is2Spades, is10Diamonds, isAce, WIN_SCORE, PHASE, MODE, randomInt,
   bestCapture, canCapture, cpuChooseCard, bonusPoints, matchWinner, initGame, applyMove,
 } from "./engine.js";
-import { onlineReady, savedRoom, forgetRoom, invitedCode, inviteLink, createRoom, connectRoom } from "./online.js";
+import { onlineReady, savedRoom, forgetRoom, invitedCode, inviteLink, createRoom, findRoom, connectRoom } from "./online.js";
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // AUDIO ENGINE
@@ -902,7 +902,7 @@ function PassDeviceScreen({ toPlayer, onReveal }) {
 }
 
 // ─── Mode Selector Screen ──────────────────────────────────────────────────────
-function ModeSelector({ onSelect, onFriend, onResume, creating }) {
+function ModeSelector({ onSelect, onFriend, onCode, onResume, creating }) {
   const [showInfo, setShowInfo] = useState(false);
   const fan = [{ rank: "J", suit: "♣" }, { rank: "Q", suit: "♥" }, { rank: "K", suit: "♠" }, { rank: "7", suit: "♦" }];
   return (
@@ -935,11 +935,15 @@ function ModeSelector({ onSelect, onFriend, onResume, creating }) {
           className="w-full py-3.5 text-xl" style={{ fontFamily: DISPLAY, background: C.straw, color: C.night, borderRadius: 14, boxShadow: `0 5px 0 ${C.strawDark}, 0 12px 24px rgba(0,0,0,.4)` }}>
           שחק נגד המחשב
         </motion.button>
+        <div className="flex gap-2.5 w-full mt-1.5">
         <button onClick={onFriend} disabled={!onlineReady || creating}
-          className="flex items-center justify-center gap-2 w-full mt-1.5 py-3 text-lg font-bold disabled:cursor-not-allowed disabled:opacity-60"
+          className="flex items-center justify-center gap-2 flex-1 py-3 text-lg font-bold disabled:cursor-not-allowed disabled:opacity-60"
           style={{ borderRadius: 14, border: `1.5px solid ${C.straw}`, color: C.linen }}>
           <Users size={18} />{creating ? "פותחים שולחן..." : onlineReady ? "שחק עם חבר" : "שחק עם חבר (בקרוב)"}
         </button>
+        {onlineReady && <button onClick={onCode} className="px-5 py-3 text-lg font-bold whitespace-nowrap"
+          style={{ borderRadius: 14, border: "1.5px solid rgba(251,245,230,.45)", color: C.linen }}>יש לי קוד</button>}
+        </div>
         {onResume && (
           <button onClick={onResume} className="text-base font-bold underline underline-offset-4 py-1" style={{ color: C.straw }}>חזרה למשחק עם החבר</button>
         )}
@@ -957,15 +961,59 @@ function ModeSelector({ onSelect, onFriend, onResume, creating }) {
 // GAME STATE INIT
 // ═══════════════════════════════════════════════════════════════════════════════
 const ONLINE_ERRORS = {
-  missing: "השולחן כבר לא קיים. בקשו מהחבר קישור חדש.",
+  missing: "השולחן כבר לא קיים. בקשו מהחבר קישור או קוד חדש.",
   full: "כבר יושבים שני שחקנים בשולחן הזה.",
   replaced: "המשחק נפתח במכשיר או בחלון אחר.",
   busy: "נפתחו יותר מדי שולחנות. נסו שוב בעוד דקה.",
   server: "לא הצלחנו להתחבר לשרת. בדקו את האינטרנט ונסו שוב.",
 };
 
+const CODE_ERRORS = {
+  code: "הקוד לא נמצא. בדקו את הספרות, או בקשו מהחבר קוד חדש.",
+  tries: "יותר מדי ניסיונות. נסו שוב בעוד דקה.",
+  server: ONLINE_ERRORS.server,
+};
+
+// Typing a friend's six digits. The field is at the top, so the phone keyboard does not cover it.
+function CodeEntry({ onFound, onBack }) {
+  const [digits, setDigits] = useState(""), [busy, setBusy] = useState(false), [error, setError] = useState(null);
+  const submit = async (value) => {
+    if (busy || value.length !== 6) return;
+    setBusy(true); setError(null);
+    try { onFound(await findRoom(value)); }
+    catch (e) { setError(CODE_ERRORS[e.message] ?? CODE_ERRORS.server); setBusy(false); }
+  };
+  const change = (e) => {
+    const value = e.target.value.replace(/\D/g, "").slice(0, 6);
+    setDigits(value); setError(null);
+    if (value.length === 6 && value !== digits) submit(value);
+  };
+  return (
+    <div dir="rtl" lang="he" className="relative h-dvh flex flex-col items-center overflow-hidden" style={{ background: SCREEN_BG, fontFamily: BODY, color: C.linen }}>
+      <TibebBand height={12} />
+      <form onSubmit={(e) => { e.preventDefault(); submit(digits); }} className="relative z-10 w-full max-w-sm px-6 flex flex-col items-center gap-3 text-center shrink-0" style={{ marginTop: "5dvh" }}>
+        <label htmlFor="room-code" style={{ fontFamily: DISPLAY, color: C.straw, fontSize: 34, lineHeight: 1.15 }}>מה הקוד של החבר?</label>
+        <input id="room-code" dir="ltr" value={digits} onChange={change} readOnly={busy} autoFocus inputMode="numeric" autoComplete="off" placeholder="000000"
+          aria-invalid={!!error} aria-describedby="room-code-note"
+          className="w-full py-3 text-center outline-none placeholder:opacity-25 focus:ring-2"
+          style={{ "--tw-ring-color": C.straw, fontFamily: NUMBERS, fontWeight: 800, fontSize: 40, letterSpacing: ".18em", textIndent: ".18em", color: C.ink, background: C.linen, borderRadius: 14 }} />
+        <p id="room-code-note" role="status" className="text-base" style={{ minHeight: 48, color: error ? "#ffb3a8" : "rgba(251,245,230,.85)" }}>
+          {error ?? (busy ? "מחפשים את השולחן..." : "6 ספרות שמופיעות במסך של החבר.")}
+        </p>
+        <button type="submit" disabled={busy || digits.length !== 6} className="w-full py-3.5 text-xl disabled:opacity-50"
+          style={{ fontFamily: DISPLAY, background: C.straw, color: C.night, borderRadius: 14, boxShadow: `0 5px 0 ${C.strawDark}, 0 12px 24px rgba(0,0,0,.4)` }}>להצטרף למשחק</button>
+        <button type="button" onClick={onBack} className="py-2 text-base font-bold" style={{ color: "rgba(251,245,230,.85)" }}>ביטול</button>
+      </form>
+      <div className="relative flex-1 w-full min-h-0" aria-hidden="true">
+        <Mesob style={{ position: "absolute", top: 24, left: "50%", transform: "translateX(-50%)", width: "min(120vw, 560px)" }} />
+      </div>
+      <TibebBand height={12} />
+    </div>
+  );
+}
+
 // Invitation, waiting and connection problems, before the cards are dealt
-function Lobby({ code, invited, error, connected, onJoin, onBack }) {
+function Lobby({ code, short, seated, invited, error, connected, onJoin, onBack }) {
   const [copied, setCopied] = useState(false);
   const link = inviteLink(code ?? "");
   const text = `בואו לשחק איתי בסרה! ${link}`;
@@ -983,17 +1031,21 @@ function Lobby({ code, invited, error, connected, onJoin, onBack }) {
       </div>
       <div className="relative z-10 w-full max-w-sm px-6 pb-8 flex flex-col items-center gap-3 text-center shrink-0" role="status">
         <h1 style={{ fontFamily: DISPLAY, color: C.straw, fontSize: 34, lineHeight: 1.15 }}>
-          {error ? "אי אפשר להיכנס לשולחן" : invited ? "חבר הזמין אותך לבסרה" : "השולחן מוכן"}
+          {error ? "אי אפשר להיכנס לשולחן" : invited ? "חבר הזמין אותך לבסרה" : seated ? "הצטרפת לשולחן" : "השולחן מוכן"}
         </h1>
         <p className="text-base" style={{ color: "rgba(251,245,230,.85)" }}>
           {error ? ONLINE_ERRORS[error] ?? ONLINE_ERRORS.server
             : invited ? "שני שחקנים, 30 שניות לכל תור. הראשון ל-52 מנצח."
-            : !connected ? "מתחברים..." : "שלחו לחבר את הקישור. המשחק יתחיל כששניכם בשולחן."}
+            : !connected ? "מתחברים..." : seated ? "מחכים שהחבר יחזור למשחק, ואז מתחילים." : "שלחו לחבר את הקישור. המשחק יתחיל כששניכם בשולחן."}
         </p>
         {!error && invited && <button onClick={onJoin} className="w-full py-3.5 text-xl" style={primary}>להצטרף למשחק</button>}
-        {!error && !invited && <>
+        {!error && !invited && !seated && <>
           <a href={`https://wa.me/?text=${encodeURIComponent(text)}`} target="_blank" rel="noopener noreferrer" className="w-full py-3.5 text-xl" style={primary}>לשלוח בוואטסאפ</a>
           <button onClick={copy} className="w-full py-3 text-lg font-bold" style={{ borderRadius: 14, border: `1.5px solid ${C.straw}` }}>{copied ? "הקישור הועתק" : "להעתיק קישור"}</button>
+          {short && <div className="w-full pt-1">
+            <p className="text-base" style={{ color: "rgba(251,245,230,.85)" }}>או שהחבר ילחץ "יש לי קוד" ויקליד:</p>
+            <p dir="ltr" aria-label={short.split("").join(" ")} style={{ fontFamily: NUMBERS, fontWeight: 800, fontSize: 40, lineHeight: 1.2, letterSpacing: ".08em", color: C.straw, userSelect: "text" }}>{short.slice(0, 3)} {short.slice(3)}</p>
+          </div>}
         </>}
         <button onClick={onBack} className="py-2 text-base font-bold" style={{ color: "rgba(251,245,230,.85)" }}>{error ? "לדף הבית" : "ביטול"}</button>
       </div>
@@ -1208,7 +1260,7 @@ export default function BasraGame() {
   const enterRoom = (code) => {
     room.current?.stop();
     let fresh = true, shown = null; // fresh: first state after a (re)connection
-    setOnline({ code, invited: false, connected: false, error: null, opponent: null, awayUntil: null, over: null, again: null });
+    setOnline({ code, short: null, seated: false, invited: false, connected: false, error: null, opponent: null, awayUntil: null, over: null, again: null });
     setMode(MODE.ONLINE); setScreen("lobby"); setCardsRevealed(true); resetEffects();
     room.current = connectRoom(code, {
       onLink: (connected) => { if (!connected) fresh = true; setOnline(o => ({ ...o, connected })); },
@@ -1216,6 +1268,7 @@ export default function BasraGame() {
       onTimeout: () => { playTimeoutBuzz(audio()); addToast("הזמן נגמר! שוחק קלף אקראי", "⏱️"); },
       onState: (m) => {
         setOnline(o => ({ ...o, connected: true, opponent: m.opponent, over: m.over, again: m.again,
+          short: m.short ?? null, seated: m.status === "waiting" && m.seated === 2,
           awayUntil: m.opponent.awayMs === null ? null : Date.now() + m.opponent.awayMs }));
         if (m.status === "waiting" || !m.view) return;
         const v = m.view, started = shown !== "playing" && m.status === "playing";
@@ -1272,10 +1325,11 @@ export default function BasraGame() {
 
   if (screen === "menu") {
     const saved = onlineReady ? savedRoom() : null;
-    return <ModeSelector onSelect={startGame} onFriend={playWithFriend} creating={creating} onResume={saved ? () => { audio(); enterRoom(saved.code); } : null} />;
+    return <ModeSelector onSelect={startGame} onFriend={playWithFriend} onCode={() => { audio(); setScreen("code"); }} creating={creating} onResume={saved ? () => { audio(); enterRoom(saved.code); } : null} />;
   }
+  if (screen === "code") return <CodeEntry onFound={enterRoom} onBack={() => setScreen("menu")} />;
   if (screen === "lobby") {
-    return <Lobby code={online.code} invited={online.invited} error={online.error} connected={online.connected}
+    return <Lobby code={online.code} short={online.short} seated={online.seated} invited={online.invited} error={online.error} connected={online.connected}
       onJoin={() => { audio(); enterRoom(online.code); }} onBack={leaveRoom} />;
   }
   if (!game) return null;

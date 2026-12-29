@@ -28,6 +28,14 @@ export async function createRoom() {
   return (await res.json()).code;
 }
 
+// Six digits read out by the friend -> the room they open
+export async function findRoom(digits) {
+  let res;
+  try { res = await fetch(`${SERVER_URL}/codes/${digits}`); } catch { throw new Error("server"); }
+  if (!res.ok) throw new Error(res.status === 404 ? "code" : res.status === 429 ? "tries" : "server");
+  return (await res.json()).code;
+}
+
 export function connectRoom(code, { onState, onError, onLink, onTimeout }) {
   let ws = null, done = false, tries = 0, retry = null, beat = null, lastPong = 0;
   const open = () => {

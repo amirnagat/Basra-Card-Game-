@@ -1,4 +1,4 @@
-// Run against a local server:  npx wrangler dev --var ALLOWED_ORIGINS:http://localhost:4199 --var TURN_SECONDS:4 --var AWAY_SECONDS:6
+// Run against a local server:  npx wrangler dev --var ALLOWED_ORIGINS:http://localhost:4199 --var TURN_SECONDS:4 --var AWAY_SECONDS:6 --var SHORT_CODE_SECONDS:8
 import WebSocket from "ws";
 const BASE = "http://localhost:8787", ORIGIN = "http://localhost:4199";
 const sleep = (ms) => new Promise(r => setTimeout(r, ms));
@@ -58,6 +58,26 @@ const pair = async () => { const code = await create(); const a = await new P(co
   for (const [name, m] of [["broken JSON", "{x"], ["too long", "x".repeat(400)], ["null", "null"], ["unknown type", { t: "admin" }]]) { const z = new P(await create()); await z.join(); z.send(m); await sleep(80); ok(`${name} closes the connection`, z.error === "bad"); }
   const f = new P(await create()); await f.join(); for (let i = 0; i < 60; i++) f.send({ t: "again" }); await sleep(200); ok("flooding closes the connection", f.error === "flood");
   a.kill(); b.kill();
+}
+{ // six-digit codes (SHORT_CODE_SECONDS:8)
+  const look = (d, origin = ORIGIN) => fetch(`${BASE}/codes/${d}`, { headers: { Origin: origin } });
+  const code = await create(), a = await new P(code).join(); await sleep(200); const first = a.s.short;
+  ok("the host gets six digits", /^[0-9]{6}$/.test(first ?? ""), first);
+  const r = await look(first); ok("the digits lead to the room", r.status === 200 && (await r.json()).code === code);
+  ok("another site cannot look up codes", (await look(first, "https://evil.example")).status === 403);
+  ok("malformed digits are refused", (await look("12345x")).status === 404);
+  await sleep(8600); const second = a.s.short;
+  ok("the digits are replaced when they expire", /^[0-9]{6}$/.test(second ?? "") && second !== first, second);
+  ok("expired digits stop working", (await look(first)).status === 404);
+  a.kill(); await sleep(100); const b = await new P(code).join(); // host is in WhatsApp when the friend arrives
+  ok("friend waits for an absent host, sees no digits", b.s.status === "waiting" && b.s.seated === 2 && b.s.short === null);
+  ok("digits stop working once the friend joined", (await look(second)).status === 404);
+  const a2 = await new P(code, a.token).join(); ok("game starts when the host is back", a2.s.status === "playing" && b.s.status === "playing");
+  const c = await new P(await create()).join(); await sleep(200); const d = c.s.short; c.send({ t: "leave" }); await sleep(200);
+  ok("digits stop working when the host cancels", (await look(d)).status === 404);
+  let refused = 0; for (let i = 0; i < 14; i++) if ((await look(String(100000 + i))).status === 429) refused++;
+  ok("guessing digits is rate limited", refused > 0, `${refused} of 14 refused`);
+  [a2, b, c].forEach(p => p.kill());
 }
 { // other sites, unknown rooms
   ok("another site cannot create rooms", (await fetch(BASE + "/rooms", { method: "POST", headers: { Origin: "https://evil.example" } })).status === 403);

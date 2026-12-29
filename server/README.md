@@ -15,6 +15,6 @@ Cloudflare Worker עם Durable Object לכל שולחן. השרת מחלק את 
 
 ```bash
 npm install
-npx wrangler dev --var ALLOWED_ORIGINS:http://localhost:4199 --var TURN_SECONDS:4 --var AWAY_SECONDS:6
+npx wrangler dev --var ALLOWED_ORIGINS:http://localhost:4199 --var TURN_SECONDS:4 --var AWAY_SECONDS:6 --var SHORT_CODE_SECONDS:8
 node test/protocol.test.mjs
 ```
