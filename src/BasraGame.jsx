@@ -3,7 +3,7 @@ import basraWordUrl from "./assets/basra-word.mp3";
 import { motion, AnimatePresence, MotionConfig } from "framer-motion";
 import "@fontsource/suez-one";
 import "@fontsource-variable/assistant";
-import { RefreshCw, Info, X, Flame, Eye, Users, ChevronLeft, Menu, SmilePlus, Timer } from "lucide-react";
+import { RefreshCw, Info, X, Flame, Eye, Users, ChevronLeft, Menu, SmilePlus, Timer, Volume2, VolumeX } from "lucide-react";
 import {
   isJack, is7Diamonds, is2Spades, is10Diamonds, isAce, WIN_SCORE, PHASE, MODE, REACTIONS, randomInt,
   bestCapture, canCapture, cpuChooseCard, bonusPoints, matchWinner, initGame, applyMove,
@@ -1202,8 +1202,18 @@ export default function BasraGame() {
   const countdownRef = useRef(null);
   const timeLeftRef = useRef(30);
   const audioCtx = useRef(null);
+  const [soundOn, setSoundOn] = useState(() => { try { return localStorage.getItem("basra-sound") !== "off"; } catch { return true; } });
+  const soundRef = useRef(soundOn); // delayed sounds must see the current choice
+  const toggleSound = () => {
+    const on = !soundOn;
+    try { on ? localStorage.removeItem("basra-sound") : localStorage.setItem("basra-sound", "off"); } catch { /* private mode */ }
+    soundRef.current = on; setSoundOn(on);
+    if (on) playCardRustle(audio()); // so it is clear that the sound is back
+    else audioCtx.current?.suspend().catch(() => {});
+  };
 
   const audio = () => {
+    if (!soundRef.current) return null; // muted: every sound checks for this
     if (!audioCtx.current && (audioCtx.current = createAudioCtx())) loadBasraWord(audioCtx.current);
     try { if (audioCtx.current?.state === "suspended") audioCtx.current.resume(); } catch {}
     return audioCtx.current;
@@ -1501,7 +1511,7 @@ export default function BasraGame() {
     <div dir="rtl" lang="he"
       className="relative h-dvh flex flex-col items-stretch select-none overflow-hidden"
       style={{ background: SCREEN_BG, fontFamily: BODY, color: C.linen }}
-      onClick={() => { try { if (audioCtx.current?.state === "suspended") audioCtx.current.resume(); } catch {} }}>
+      onClick={() => { audio(); }}>
 
       <p className="sr-only" role="status">{news}{showCountdown && game.phase !== PHASE.GAME_END ? " תורך." : ""}</p>
       <TibebBand height={8} />
@@ -1597,6 +1607,12 @@ export default function BasraGame() {
                 </button>
                 <div className="h-px mx-3" style={{ background: "rgba(255,255,255,0.06)" }} />
                 </>}
+                <button onClick={() => { setMenuOpen(false); toggleSound(); }}
+                  className="flex items-center gap-3 px-4 py-3 text-sm text-white/70 hover:bg-white/10 hover:text-white transition-all text-right w-full">
+                  {soundOn ? <VolumeX size={15} className="text-white/40" /> : <Volume2 size={15} className="text-white/40" />}
+                  {soundOn ? "להשתיק צלילים" : "להחזיר צלילים"}
+                </button>
+                <div className="h-px mx-3" style={{ background: "rgba(255,255,255,0.06)" }} />
                 <button onClick={() => { setMenuOpen(false); setShowInfo(true); }}
                   className="flex items-center gap-3 px-4 py-3 text-sm text-white/70 hover:bg-white/10 hover:text-white transition-all text-right w-full">
                   <Info size={15} className="text-white/40" />
