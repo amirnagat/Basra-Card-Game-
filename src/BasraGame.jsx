@@ -2,7 +2,7 @@ import { useState, useEffect, useCallback, useRef } from "react";
 import { motion, AnimatePresence, MotionConfig } from "framer-motion";
 import "@fontsource/suez-one";
 import "@fontsource-variable/assistant";
-import { RefreshCw, Info, X, Flame, Eye, Users, ChevronLeft, Menu, SmilePlus } from "lucide-react";
+import { RefreshCw, Info, X, Flame, Eye, Users, ChevronLeft, Menu, SmilePlus, Timer } from "lucide-react";
 import {
   isJack, is7Diamonds, is2Spades, is10Diamonds, isAce, WIN_SCORE, PHASE, MODE, REACTIONS, randomInt,
   bestCapture, canCapture, cpuChooseCard, bonusPoints, matchWinner, initGame, applyMove,
@@ -253,11 +253,14 @@ const cardW = (k) => `calc(var(--w) * ${k})`;
 // What a card is worth, printed on the card itself
 const cardTag = (c) => is7Diamonds(c) ? "קומא" : is10Diamonds(c) ? "+3" : is2Spades(c) ? "+2" : isAce(c) || isJack(c) ? "+1" : null;
 
+const RANK_NAMES = { A: "אס", J: "ג'וקר", Q: "מלכה", K: "מלך" }, SUIT_NAMES = { "♥": "לב", "♦": "יהלום", "♠": "עלה", "♣": "תלתן" };
+const cardName = (c) => `${RANK_NAMES[c.rank] ?? c.rank} ${SUIT_NAMES[c.suit]}`;
+
 function CardFace({ card, size = "table", selected, onClick, highlight }) {
   const isCourt = ["J", "Q", "K"].includes(card.rank), tag = cardTag(card);
   return (
     <div onClick={onClick} role={onClick ? "button" : "img"} tabIndex={onClick ? 0 : undefined}
-      aria-label={`${card.rank}${card.suit}`}
+      aria-label={cardName(card) + (onClick && highlight ? ", אפשר ללכוד" : "")}
       onKeyDown={onClick ? (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onClick(); } } : undefined}
       className={`card-face relative select-none overflow-hidden ${onClick ? "cursor-pointer" : "cursor-default"}`}
       style={{
@@ -629,19 +632,39 @@ function CountdownRing({ timeLeft, total = 30 }) {
   );
 }
 
+// Keyboard and screen readers: moves focus into a dialog, keeps Tab inside, closes on Escape, then gives focus back
+function useDialog(label, onClose) {
+  const ref = useRef(null);
+  useEffect(() => {
+    const before = document.activeElement;
+    ref.current?.focus({ preventScroll: true });
+    return () => before?.isConnected && before.focus?.({ preventScroll: true });
+  }, []);
+  const onKeyDown = (e) => {
+    if (e.key === "Escape" && onClose) { e.stopPropagation(); onClose(); }
+    if (e.key !== "Tab") return;
+    const items = [...ref.current.querySelectorAll("button:not(:disabled), a[href], [tabindex='0']")];
+    const first = items[0], last = items[items.length - 1], at = document.activeElement;
+    if (!first) return e.preventDefault();
+    if (e.shiftKey ? at === first || at === ref.current : at === last) { e.preventDefault(); (e.shiftKey ? last : first).focus(); }
+  };
+  return { ref, role: "dialog", "aria-modal": true, "aria-label": label, tabIndex: -1, onKeyDown };
+}
+
 function ConfirmRestartModal({ onConfirm, onCancel }) {
+  const dialog = useDialog("להתחיל משחק חדש?", onCancel);
   return (
     <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-sm p-4"
       onClick={onCancel}>
-      <motion.div
+      <motion.div {...dialog}
         initial={{ scale: 0.8, y: 30 }} animate={{ scale: 1, y: 0 }} exit={{ scale: 0.85, y: 20 }}
         transition={{ type: "spring", stiffness: 320, damping: 22 }}
         className="relative bg-[#2b0d14] border border-white/10 rounded-2xl p-6 max-w-xs w-full text-right shadow-2xl"
         onClick={e => e.stopPropagation()}>
         <div className="text-3xl mb-3 text-center">🔄</div>
         <h2 className="text-lg font-bold text-white mb-2 text-center">להתחיל משחק חדש?</h2>
-        <p className="text-sm text-white/50 text-center mb-5">המשחק הנוכחי לא יישמר.</p>
+        <p className="text-sm text-white/75 text-center mb-5">המשחק הנוכחי לא יישמר.</p>
         <div className="flex gap-3">
           <button onClick={onCancel}
             className="flex-1 py-2.5 rounded-xl text-sm font-semibold text-white/70 border border-white/15 hover:bg-white/8 transition-all">
@@ -658,18 +681,20 @@ function ConfirmRestartModal({ onConfirm, onCancel }) {
   );
 }
 
-function ConfirmQuitModal({ onConfirm, onCancel, online }) {  return (
+function ConfirmQuitModal({ onConfirm, onCancel, online }) {
+  const dialog = useDialog("לצאת מהמשחק?", onCancel);
+  return (
     <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-sm p-4"
       onClick={onCancel}>
-      <motion.div
+      <motion.div {...dialog}
         initial={{ scale: 0.8, y: 30 }} animate={{ scale: 1, y: 0 }} exit={{ scale: 0.85, y: 20 }}
         transition={{ type: "spring", stiffness: 320, damping: 22 }}
         className="relative bg-[#2b0d14] border border-white/10 rounded-2xl p-6 max-w-xs w-full text-right shadow-2xl"
         onClick={e => e.stopPropagation()}>
         <div className="text-3xl mb-3 text-center">🚪</div>
         <h2 className="text-lg font-bold text-white mb-2 text-center">לצאת מהמשחק?</h2>
-        <p className="text-sm text-white/50 text-center mb-5">{online ? "היריב ינצח במשחק." : "המשחק הנוכחי לא יישמר."}</p>
+        <p className="text-sm text-white/75 text-center mb-5">{online ? "היריב ינצח במשחק." : "המשחק הנוכחי לא יישמר."}</p>
         <div className="flex gap-3">
           <button
             onClick={onCancel}
@@ -689,11 +714,12 @@ function ConfirmQuitModal({ onConfirm, onCancel, online }) {  return (
 }
 
 function InfoModal({ onClose }) {
+  const dialog = useDialog("חוקי המשחק", onClose);
   return (
     <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-sm p-4"
       onClick={onClose}>
-      <motion.div
+      <motion.div {...dialog}
         initial={{ scale: 0.82, y: 40 }} animate={{ scale: 1, y: 0 }} exit={{ scale: 0.82, y: 40 }}
         className="relative bg-[#2b0d14] border border-white/10 rounded-2xl max-w-sm w-full shadow-2xl text-right overflow-hidden"
         style={{ maxHeight: "85vh" }}
@@ -701,12 +727,12 @@ function InfoModal({ onClose }) {
 
         {/* Header */}
         <div className="flex items-center justify-between px-5 pt-5 pb-3 border-b border-white/10">
-          <button onClick={onClose} className="text-white/40 hover:text-white transition-colors"><X size={20} /></button>
+          <button onClick={onClose} aria-label="לסגור" className="-m-2 p-2 text-white/70 hover:text-white transition-colors"><X size={22} /></button>
           <h2 className="text-lg font-bold text-[#e3ad4a]">חוקי המשחק</h2>
         </div>
 
         {/* Scrollable content */}
-        <div className="overflow-y-auto px-5 py-4 space-y-5" style={{ maxHeight: "calc(85vh - 64px)" }}>
+        <div tabIndex={0} role="region" aria-label="טקסט החוקים" className="overflow-y-auto px-5 py-4 space-y-5" style={{ maxHeight: "calc(85vh - 64px)" }}>
 
           {/* Goal */}
           <section>
@@ -796,7 +822,7 @@ function InfoModal({ onClose }) {
           <section className="pb-1">
             <h3 className="text-[#e3ad4a] font-bold text-sm mb-1.5 flex items-center gap-1.5">טיימר</h3>
             <p className="text-white/85 text-sm leading-relaxed">
-              יש לך <span className="text-white font-semibold">30 שניות</span> לכל תור. אם הזמן נגמר — קלף אקראי מהיד שלך ישוחק אוטומטית. נגד המחשב, פתיחת התפריט עוצרת את השעון. נגד חבר השעון ממשיך.
+              יש לך <span className="text-white font-semibold">30 שניות</span> לכל תור. אם הזמן נגמר — קלף אקראי מהיד שלך ישוחק אוטומטית. נגד המחשב, פתיחת התפריט עוצרת את השעון, ואפשר גם לשחק בלי שעון דרך התפריט. נגד חבר השעון ממשיך.
             </p>
           </section>
 
@@ -811,6 +837,7 @@ function EndScreen({ result, playerScore, cpuScore, playerBasras, cpuBasras, mod
   const p1Label = isMP ? "שחקן 1" : "אתה";
   const p2Label = isMP ? "שחקן 2" : online ? "היריב" : "מחשב";
   const won = result === "player";
+  const dialog = useDialog("סוף המשחק");
   const lost = result === "cpu";
 
   const reason = online?.over?.reason;
@@ -843,7 +870,7 @@ function EndScreen({ result, playerScore, cpuScore, playerBasras, cpuBasras, mod
   return (
     <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }}
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4">
-      <motion.div initial={{ scale: 0.6, y: 60 }} animate={{ scale: 1, y: 0, transition: { type: "spring", stiffness: 200, damping: 18 } }}
+      <motion.div {...dialog} initial={{ scale: 0.6, y: 60 }} animate={{ scale: 1, y: 0, transition: { type: "spring", stiffness: 200, damping: 18 } }}
         className="text-center rounded-3xl border shadow-2xl w-full mx-auto overflow-hidden"
         style={{ maxWidth: 340, background: "#2b0d14", borderColor }}>
 
@@ -1006,7 +1033,10 @@ function ModeSelector({ onSelect, onFriend, onCode, onResume, creating }) {
         <button onClick={() => setShowInfo(true)} className="flex items-center gap-2 px-4 py-2 text-base font-bold" style={{ color: C.linen }}>
           <Info size={16} />חוקי המשחק
         </button>
-        <p className="text-sm" style={{ color: "rgba(251,245,230,.7)" }}>נוצר ע"י <span className="font-bold" style={{ color: C.straw }}>אמיר נגט</span><a href="/privacy" className="underline underline-offset-4 py-1" style={{ marginInlineStart: 14 }}>מדיניות פרטיות</a></p>
+        <p className="text-sm" style={{ color: "rgba(251,245,230,.7)" }}>נוצר ע"י <span className="font-bold" style={{ color: C.straw }}>אמיר נגט</span></p>
+        <nav aria-label="מידע משפטי" className="flex gap-4 text-sm -mt-1.5" style={{ color: "rgba(251,245,230,.7)" }}>
+          {[["privacy", "פרטיות"], ["terms", "תנאי שימוש"], ["accessibility", "נגישות"]].map(([to, text]) => <a key={to} href={`/${to}`} className="underline underline-offset-4 py-1">{text}</a>)}
+        </nav>
       </div>
       <TibebBand height={12} />
     </div>
@@ -1138,6 +1168,13 @@ export default function BasraGame() {
   const fxTimer = useRef(null);
   const [dealKey, setDealKey] = useState(0); // bumped on each new deal to retrigger fly-in
   const TURN_SECONDS = 30;
+  const [news, setNews] = useState(""); // last move in words, for screen readers
+  const [timerOn, setTimerOn] = useState(() => { try { return localStorage.getItem("basra-timer") !== "off"; } catch { return true; } });
+  const toggleTimer = () => {
+    const on = !timerOn;
+    try { on ? localStorage.removeItem("basra-timer") : localStorage.setItem("basra-timer", "off"); } catch { /* private mode */ }
+    timeLeftRef.current = TURN_SECONDS; setTimeLeft(TURN_SECONDS); setTimerOn(on);
+  };
 
   // Online game against a friend. The server holds the real game; this is only what it shows us
   const [reactions, setReactions] = useState({ me: null, opponent: null });
@@ -1207,6 +1244,9 @@ export default function BasraGame() {
 
     const { didBasra, didCapture, didJack, did7D, isPlayer, streak, dealNew } = fx;
 
+    const who = isPlayer ? (fx.p2Label === "שחקן 2" ? "שחקן 1" : "אתה") : fx.p2Label ?? "המחשב";
+    if (fx.card) setNews(`${who === "מחשב" ? "המחשב" : who}: ${cardName(fx.card)}. ${didCapture ? `נלקחו ${fx.captured.map(cardName).join(", ")}.` : "הקלף נשאר על השולחן."}${didBasra ? (did7D ? " קומא!" : " בסרה!") : ""}`);
+
     if (didCapture) {
       setPlay({ id: fx._id, card: fx.card, captured: fx.captured, isPlayer,
         label: isPlayer && fx.p2Label !== "שחקן 2" ? "לקחת" : isPlayer ? "שחקן 1 לקח" : fx.p2Label === "מחשב" ? "המחשב לקח" : fx.p2Label === "היריב" ? "היריב לקח" : `${fx.p2Label} לקח` });
@@ -1248,7 +1288,7 @@ export default function BasraGame() {
   gameRef.current = game;
   useEffect(() => {
     clearInterval(countdownRef.current);
-    if (!activePlayerPhase || !cardsRevealed || paused || (isOnline && !online.connected)) return;
+    if (!activePlayerPhase || !cardsRevealed || paused || (!isOnline && !timerOn) || (isOnline && !online.connected)) return;
     countdownRef.current = setInterval(() => {
       timeLeftRef.current = Math.max(0, timeLeftRef.current - 1);
       setTimeLeft(timeLeftRef.current);
@@ -1266,7 +1306,7 @@ export default function BasraGame() {
       }
     }, 1000);
     return () => clearInterval(countdownRef.current);
-  }, [game?.phase, cardsRevealed, activePlayerPhase, paused, isOnline, online.connected, game?.turnKey, playCardMove, addToast]);
+  }, [game?.phase, cardsRevealed, activePlayerPhase, paused, isOnline, timerOn, online.connected, game?.turnKey, playCardMove, addToast]);
 
   // When pass screen appears, hide cards
   useEffect(() => {
@@ -1447,6 +1487,7 @@ export default function BasraGame() {
       style={{ background: SCREEN_BG, fontFamily: BODY, color: C.linen }}
       onClick={() => { try { if (audioCtx.current?.state === "suspended") audioCtx.current.resume(); } catch {} }}>
 
+      <p className="sr-only" role="status">{news}{showCountdown && game.phase !== PHASE.GAME_END ? " תורך." : ""}</p>
       <TibebBand height={8} />
       <div className="relative z-10 flex flex-col flex-1 min-h-0">
       <GoldFlash show={goldFlash} double={currentStreak >= 2} />
@@ -1504,9 +1545,9 @@ export default function BasraGame() {
       {/* ── Header ── */}
       <div className="relative flex items-center justify-between px-3 py-1.5 shrink-0">
         {/* Hamburger menu */}
-        <div className="relative z-50">
+        <div className="relative z-50" onKeyDown={(e) => { if (e.key === "Escape") setMenuOpen(false); }}>
           <button
-            onClick={() => setMenuOpen(o => !o)}
+            onClick={() => setMenuOpen(o => !o)} aria-label={menuOpen ? "לסגור תפריט" : "תפריט"} aria-expanded={menuOpen}
             className="p-1.5 sm:p-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-white/60 hover:text-white transition-all">
             {menuOpen ? <X size={16} /> : <Menu size={16} />}
           </button>
@@ -1533,6 +1574,12 @@ export default function BasraGame() {
                   משחק חדש
                 </button>
                 <div className="h-px mx-3" style={{ background: "rgba(255,255,255,0.06)" }} />
+                <button onClick={() => { setMenuOpen(false); toggleTimer(); }}
+                  className="flex items-center gap-3 px-4 py-3 text-sm text-white/70 hover:bg-white/10 hover:text-white transition-all text-right w-full">
+                  <Timer size={15} className="text-white/40" />
+                  {timerOn ? "לשחק בלי שעון" : "להחזיר את השעון"}
+                </button>
+                <div className="h-px mx-3" style={{ background: "rgba(255,255,255,0.06)" }} />
                 </>}
                 <button onClick={() => { setMenuOpen(false); setShowInfo(true); }}
                   className="flex items-center gap-3 px-4 py-3 text-sm text-white/70 hover:bg-white/10 hover:text-white transition-all text-right w-full">
@@ -1544,7 +1591,7 @@ export default function BasraGame() {
           </AnimatePresence>
         </div>
         <h1 className="absolute inset-x-0 text-center pointer-events-none" style={{ fontFamily: DISPLAY, fontSize: 24, color: C.straw }}>בסרה</h1>
-        <div className="flex items-center gap-1.5 text-sm font-bold" style={{ color: C.linen, "--w": "22px" }} aria-label={`${game.deck.length} קלפים בקופה`}>
+        <div role="img" className="flex items-center gap-1.5 text-sm font-bold" style={{ color: C.linen, "--w": "22px" }} aria-label={`${game.deck.length} קלפים בקופה`}>
           <span>{game.deck.length}</span>
           <div style={{ width: 22, height: 31, borderRadius: 3, padding: 2, background: C.linen, boxShadow: `-2px 2px 0 #cdbf9d` }}>
             <div className="w-full h-full" style={{ backgroundImage: TIBEB, backgroundSize: "9px 4.500px" }} />
@@ -1579,7 +1626,7 @@ export default function BasraGame() {
         <BunaCup style={{ top: "clamp(-22px, -2.500dvh, -12px)", left: "calc(50% - min(116vw, 66dvh) * .33)" }} />
         <BunaCup delay={0.6} style={{ bottom: 2, right: "calc(50% - min(116vw, 66dvh) * .33)" }} />
         <motion.div animate={{ opacity: play || basraPopup.show ? 0.12 : 1 }} transition={{ duration: 0.15 }}
-          className="relative flex flex-wrap gap-1.5 sm:gap-2.5 justify-center items-center" style={{ maxWidth: 560 }}>
+          role="group" aria-label="הקלפים על השולחן" className="relative flex flex-wrap gap-1.5 sm:gap-2.5 justify-center items-center" style={{ maxWidth: 560 }}>
           {game.tableCards.length === 0 && !play && <div className="text-sm font-bold" style={{ color: "rgba(251,245,230,.75)" }}>השולחן ריק</div>}
           <AnimatePresence mode="popLayout">
             {game.tableCards.map((card, i) => (
@@ -1600,9 +1647,9 @@ export default function BasraGame() {
       {/* ── You ── */}
       <div className="px-3 pt-1 relative z-10 shrink-0" style={{ paddingBottom: "max(12px, env(safe-area-inset-bottom))" }}>
         <PlayerPanel label={bottomLabel} {...(bottomIsP1 ? p1Panel : p2Panel)}
-          active={showCountdown} showTime={showCountdown} timeLeft={timeLeft}
+          active={showCountdown} showTime={showCountdown && (isOnline || timerOn)} timeLeft={timeLeft}
           status={!showCountdown ? null : timeCritical ? "שחק עכשיו!" : "תורך!"} />
-        <div className="flex justify-center gap-1.5 mt-3" style={{ minHeight: `calc(${CARD_W.hand} * 1.42)` }}>
+        <div role="group" aria-label="הקלפים שלך" className="flex justify-center gap-1.5 mt-3" style={{ minHeight: `calc(${CARD_W.hand} * 1.42)` }}>
           {isMP && !cardsRevealed ? bottomHand.map(c => <CardBack key={c.id} />) : (
             <AnimatePresence mode="popLayout">
               {bottomHand.map((card, i) => {

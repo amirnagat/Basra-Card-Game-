@@ -17,3 +17,6 @@ li::marker { color: #e3ad4a; }
 a { color: #e3ad4a; text-underline-offset: 4px; }
 a:focus-visible { outline: 2px solid #e3ad4a; outline-offset: 4px; border-radius: 4px; }
 .back { display: inline-block; padding: 8px 0; font-weight: 700; }
+nav { display: flex; flex-wrap: wrap; gap: 4px 20px; margin-top: 44px; padding-top: 18px; border-top: 1px solid rgba(251, 245, 230, .2); }
+nav a { padding: 6px 0; }
+nav [aria-current] { color: #fbf5e6; text-decoration: none; }

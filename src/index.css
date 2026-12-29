@@ -18,4 +18,11 @@ body {
   -webkit-tap-highlight-color: transparent;
   -webkit-touch-callout: none;
   user-select: none;
+  touch-action: manipulation; /* pinch to zoom works, a double tap on a card does not zoom */
 }
+
+:focus-visible {
+  outline: 3px solid #fbf5e6;
+  outline-offset: 3px;
+}
+[role="dialog"]:focus { outline: none; }
