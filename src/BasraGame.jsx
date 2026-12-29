@@ -3,6 +3,11 @@ import { motion, AnimatePresence, MotionConfig } from "framer-motion";
 import "@fontsource/suez-one";
 import "@fontsource-variable/assistant";
 import { RefreshCw, Info, X, Flame, Eye, Users, ChevronLeft, Menu } from "lucide-react";
+import {
+  isJack, is7Diamonds, is2Spades, is10Diamonds, isAce, WIN_SCORE, PHASE, MODE, randomInt,
+  bestCapture, canCapture, cpuChooseCard, bonusPoints, matchWinner, initGame, applyMove,
+} from "./engine.js";
+import { onlineReady, savedRoom, forgetRoom, invitedCode, inviteLink, createRoom, connectRoom } from "./online.js";
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // AUDIO ENGINE
@@ -100,215 +105,6 @@ function playPassDevice(ctx) {
 // ═══════════════════════════════════════════════════════════════════════════════
 // CONSTANTS & HELPERS
 // ═══════════════════════════════════════════════════════════════════════════════
-const SUITS = ["♠", "♥", "♦", "♣"];
-const RANKS = ["A", "2", "3", "4", "5", "6", "7", "8", "9", "10", "J", "Q", "K"];
-const RANK_VALUES = { A: 1, 2: 2, 3: 3, 4: 4, 5: 5, 6: 6, 7: 7, 8: 8, 9: 9, 10: 10, J: 11, Q: 12, K: 13 };
-
-const cardValue = (c) => RANK_VALUES[c.rank];
-const isJack = (c) => c.rank === "J";
-const is7Diamonds = (c) => c.rank === "7" && c.suit === "♦";
-const is2Spades = (c) => c.rank === "2" && c.suit === "♠";
-const is10Diamonds = (c) => c.rank === "10" && c.suit === "♦";
-const isAce = (c) => c.rank === "A";
-const isSpecialClear = (c) => isJack(c) || is7Diamonds(c);
-
-function buildDeck() {
-  const deck = [];
-  for (const suit of SUITS) for (const rank of RANKS) deck.push({ rank, suit, id: `${rank}${suit}` });
-  return deck;
-}
-function shuffle(arr) {
-  const a = [...arr];
-  for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
-  return a;
-}
-
-// ═══════════════════════════════════════════════════════════════════════════════
-// GAME LOGIC
-// ═══════════════════════════════════════════════════════════════════════════════
-// ─── Capture Logic ─────────────────────────────────────────────────────────────
-// Returns the best set of table cards to capture with `card`.
-// Rules: capture ALL cards matching by rank + ALL non-overlapping subsets summing to val.
-// Example: table=[5,5,10], play 10 → captures [10] by rank + [5,5] by sum = all 3.
-
-function getAllCaptureCombinations(card, tableCards) {
-  if (isSpecialClear(card)) return tableCards.length > 0 ? [tableCards] : [];
-  const val = cardValue(card);
-  const isFaceCard = ["Q", "K"].includes(card.rank);
-
-  // Step 1: byRank — all table cards matching value exactly
-  const byRank = tableCards.filter(c => cardValue(c) === val);
-
-  // Face cards (Q, K) can ONLY capture by rank — never by sum
-  if (isFaceCard) {
-    return byRank.length > 0 ? [byRank] : [];
-  }
-
-  const nonRank = tableCards.filter(c => cardValue(c) !== val);
-
-  // Step 2: find all subsets of nonRank that sum to val
-  const sumSubsets = [];
-  const n = nonRank.length;
-  for (let mask = 1; mask < (1 << n); mask++) {
-    let sum = 0; const subset = [];
-    for (let i = 0; i < n; i++) {
-      if (mask & (1 << i)) { sum += cardValue(nonRank[i]); subset.push(nonRank[i]); }
-    }
-    if (sum === val) sumSubsets.push(subset);
-  }
-
-  // Step 3: find the maximum set of NON-OVERLAPPING sum subsets
-  function maxNonOverlapping(subsets) {
-    let best = [];
-    function recurse(idx, usedIds, current) {
-      if (idx === subsets.length) {
-        if (current.length > best.length) best = [...current];
-        return;
-      }
-      const sub = subsets[idx];
-      const overlap = sub.some(c => usedIds.has(c.id));
-      recurse(idx + 1, usedIds, current);
-      if (!overlap) {
-        sub.forEach(c => usedIds.add(c.id));
-        recurse(idx + 1, usedIds, [...current, ...sub]);
-        sub.forEach(c => usedIds.delete(c.id));
-      }
-    }
-    recurse(0, new Set(), []);
-    return best;
-  }
-
-  const bestSumCapture = maxNonOverlapping(sumSubsets);
-
-  // Step 4: build result options
-  const results = [];
-  if (byRank.length > 0) results.push(byRank);
-  if (bestSumCapture.length > 0) results.push(bestSumCapture);
-  if (byRank.length > 0 && bestSumCapture.length > 0) {
-    results.push([...byRank, ...bestSumCapture]);
-  }
-
-  return results;
-}
-
-function canCapture(card, table) { return getAllCaptureCombinations(card, table).length > 0; }
-
-function bestCapture(card, table) {
-  const sets = getAllCaptureCombinations(card, table);
-  if (!sets.length) return null;
-  // Prefer full table clear (basra), then largest capture
-  const fullClear = sets.find(s => {
-    const capturedIds = new Set(s.map(c => c.id));
-    return table.every(c => capturedIds.has(c.id));
-  });
-  if (fullClear) return fullClear;
-  return sets.reduce((a, b) => b.length > a.length ? b : a, sets[0]);
-}
-
-// Backwards compat alias used in getCaptureSets-dependent places
-function getCaptureSets(card, tableCards) { return getAllCaptureCombinations(card, tableCards); }
-function cpuChooseCard(hand, tableCards, playerHand) {
-  // ── OFFENSE ────────────────────────────────────────────────────────────────
-  // Priority 1: CPU can make basra
-  for (const card of hand) {
-    if (!isSpecialClear(card)) {
-      const cap = bestCapture(card, tableCards);
-      if (cap && cap.length === tableCards.length && tableCards.length > 0) return { card, capture: cap };
-    }
-  }
-  // Priority 2: 7♦ koma
-  const sevenD = hand.find(is7Diamonds);
-  if (sevenD && tableCards.length > 0) {
-    const isFaceCard = (c) => ["J", "Q", "K"].includes(c.rank);
-    const tableHas7D = tableCards.some(is7Diamonds);
-    const allNumbers = tableCards.every(c => !isFaceCard(c)) && !tableHas7D;
-    const faceOnly = tableCards.length === 1 && isFaceCard(tableCards[0]);
-    const tableSum = tableCards.reduce((s, c) => s + cardValue(c), 0);
-    if (faceOnly || (allNumbers && tableSum <= 10)) return { card: sevenD, capture: tableCards };
-  }
-  // Priority 3: Jack clears 3+ cards
-  const jack = hand.find(isJack);
-  if (jack && tableCards.length >= 3) return { card: jack, capture: tableCards };
-
-  // ── DEFENSE ────────────────────────────────────────────────────────────────
-  // Check if player can make basra on next turn — if so, disrupt the table
-  if (playerHand && tableCards.length > 0) {
-    const playerCanBasra = playerHand.some(pc => {
-      if (isSpecialClear(pc)) return false;
-      const cap = bestCapture(pc, tableCards);
-      return cap && cap.length === tableCards.length;
-    });
-    if (playerCanBasra) {
-      // Try to add a card to the table to break the basra opportunity
-      // Prefer lowest-value non-capturing card
-      const disruptors = hand
-        .filter(c => !bestCapture(c, tableCards)) // cards that don't capture (would just add to table)
-        .sort((a, b) => cardValue(a) - cardValue(b));
-      if (disruptors.length > 0) return { card: disruptors[0], capture: null };
-      // Fallback: capture something (even partial) to change table state
-      let partialBest = null, partialCount = 0;
-      for (const card of hand) {
-        const cap = bestCapture(card, tableCards);
-        if (cap && cap.length < tableCards.length && cap.length > partialCount) {
-          partialCount = cap.length; partialBest = { card, capture: cap };
-        }
-      }
-      if (partialBest) return partialBest;
-    }
-  }
-
-  // ── NORMAL PLAY ────────────────────────────────────────────────────────────
-  // Priority 4: capture most cards
-  let best = null, bestCount = 0;
-  for (const card of hand) {
-    const cap = bestCapture(card, tableCards);
-    if (cap && cap.length > bestCount) { bestCount = cap.length; best = { card, capture: cap }; }
-  }
-  if (best) return best;
-  // Priority 5: protect high-value cards — play lowest first
-  return { card: [...hand].sort((a, b) => cardValue(a) - cardValue(b))[0], capture: null };
-}
-
-// ─── Scoring ───────────────────────────────────────────────────────────────────
-const WIN_SCORE = 52;
-const EMPTY_TOTALS = { aces: 0, jacks: 0, twoSpades: 0, tenDiamonds: 0, mostCards: 0, cards: 0 };
-
-// Adds one finished deck to a player's running totals (used by the end-screen breakdown)
-function addRoundTotals(totals, captured, opponentCaptured) {
-  return {
-    aces: totals.aces + captured.filter(isAce).length,
-    jacks: totals.jacks + captured.filter(isJack).length,
-    twoSpades: totals.twoSpades + (captured.some(is2Spades) ? 1 : 0),
-    tenDiamonds: totals.tenDiamonds + (captured.some(is10Diamonds) ? 1 : 0),
-    mostCards: totals.mostCards + (captured.length > opponentCaptured.length ? 1 : 0),
-    cards: totals.cards + captured.length,
-  };
-}
-
-// Points for the bonus cards captured so far in the current deck
-function bonusPoints(captured) {
-  return (captured.some(is2Spades) ? 2 : 0) + (captured.some(is10Diamonds) ? 3 : 0)
-    + captured.filter(isAce).length + captured.filter(isJack).length;
-}
-
-// Winner once a deck is finished. null = play another deck (nobody at 52, or a tie)
-function matchWinner(playerScore, cpuScore) {
-  if (Math.max(playerScore, cpuScore) < WIN_SCORE || playerScore === cpuScore) return null;
-  return playerScore > cpuScore ? "player" : "cpu";
-}
-
-// ═══════════════════════════════════════════════════════════════════════════════
-// GAME PHASES
-// ═══════════════════════════════════════════════════════════════════════════════
-const PHASE = {
-  PLAYER_TURN: "player_turn",
-  CPU_TURN: "cpu_turn",
-  P2_TURN: "p2_turn",
-  PASS_SCREEN: "pass_screen", // show "pass device" overlay in local MP
-  GAME_END: "game_end",
-};
-const MODE = { VS_CPU: "vs_cpu", LOCAL_MP: "local_mp" };
-
 // ═══════════════════════════════════════════════════════════════════════════════
 // VISUAL LANGUAGE — a mesob (woven Ethiopian table) and tibeb (woven dress borders)
 // ═══════════════════════════════════════════════════════════════════════════════
@@ -524,6 +320,20 @@ function PlayerPanel({ label, score, captured, opponentCards, basras, streak, ac
   );
 }
 
+// ─── Someone lost the connection ───────────────────────────────────────────────
+function ConnectionNotice({ connected, awayUntil }) {
+  const [, tick] = useState(0);
+  useEffect(() => { const t = setInterval(() => tick(n => n + 1), 500); return () => clearInterval(t); }, []);
+  if (connected && !awayUntil) return null;
+  const left = Math.max(0, Math.ceil(((awayUntil ?? 0) - Date.now()) / 1000));
+  return (
+    <div role="status" className="absolute z-30 inset-x-0 mx-auto w-fit max-w-[92%] px-4 py-2.5 text-center text-base font-bold"
+      style={{ top: "50%", transform: "translateY(-50%)", background: C.night, color: C.linen, borderRadius: 12, boxShadow: `0 0 0 1.5px ${C.straw}, 0 10px 30px rgba(0,0,0,.6)` }}>
+      {!connected ? "אין חיבור. מתחברים מחדש..." : <>היריב התנתק. מחכים לו עוד <bdi>{Math.floor(left / 60)}:{String(left % 60).padStart(2, "0")}</bdi></>}
+    </div>
+  );
+}
+
 // ─── Shows what was just played and what it took, then sends it to the winner ──
 function PlayedOverlay({ play }) {
   return (
@@ -647,7 +457,7 @@ function BasraPopup({ show, isPlayer, streak, is7D, p2Label }) {
                 initial={{ opacity: 0, y: -10 }}
                 animate={{ opacity: 1, y: 0, transition: { delay: 0.05 } }}
                 style={{ fontSize: 20, color: "#fbf5e6", textShadow: "0 2px 6px #000", marginBottom: 6, fontWeight: 600, letterSpacing: "0.08em" }}>
-                {p2Label === "שחקן 2" ? p2Label : "המחשב"} עשה
+                {p2Label === "מחשב" || !p2Label ? "המחשב" : p2Label} עשה
               </motion.div>
             )}
             <motion.div
@@ -793,7 +603,7 @@ function ConfirmRestartModal({ onConfirm, onCancel }) {
   );
 }
 
-function ConfirmQuitModal({ onConfirm, onCancel }) {  return (
+function ConfirmQuitModal({ onConfirm, onCancel, online }) {  return (
     <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-sm p-4"
       onClick={onCancel}>
@@ -804,7 +614,7 @@ function ConfirmQuitModal({ onConfirm, onCancel }) {  return (
         onClick={e => e.stopPropagation()}>
         <div className="text-3xl mb-3 text-center">🚪</div>
         <h2 className="text-lg font-bold text-white mb-2 text-center">לצאת מהמשחק?</h2>
-        <p className="text-sm text-white/50 text-center mb-5">המשחק הנוכחי לא יישמר.</p>
+        <p className="text-sm text-white/50 text-center mb-5">{online ? "היריב ינצח במשחק." : "המשחק הנוכחי לא יישמר."}</p>
         <div className="flex gap-3">
           <button
             onClick={onCancel}
@@ -931,7 +741,7 @@ function InfoModal({ onClose }) {
           <section className="pb-1">
             <h3 className="text-[#e3ad4a] font-bold text-sm mb-1.5 flex items-center gap-1.5">טיימר</h3>
             <p className="text-white/85 text-sm leading-relaxed">
-              יש לך <span className="text-white font-semibold">30 שניות</span> לכל תור. אם הזמן נגמר — קלף אקראי מהיד שלך ישוחק אוטומטית. פתיחת התפריט עוצרת את השעון.
+              יש לך <span className="text-white font-semibold">30 שניות</span> לכל תור. אם הזמן נגמר — קלף אקראי מהיד שלך ישוחק אוטומטית. נגד המחשב, פתיחת התפריט עוצרת את השעון. נגד חבר השעון ממשיך.
             </p>
           </section>
 
@@ -941,19 +751,26 @@ function InfoModal({ onClose }) {
   );
 }
 
-function EndScreen({ result, playerScore, cpuScore, playerBasras, cpuBasras, mode, onRestart, onMenu, playerTotals, cpuTotals }) {
+function EndScreen({ result, playerScore, cpuScore, playerBasras, cpuBasras, mode, onRestart, onMenu, playerTotals, cpuTotals, online }) {
   const isMP = mode === MODE.LOCAL_MP;
   const p1Label = isMP ? "שחקן 1" : "אתה";
-  const p2Label = isMP ? "שחקן 2" : "מחשב";
+  const p2Label = isMP ? "שחקן 2" : online ? "היריב" : "מחשב";
   const won = result === "player";
   const lost = result === "cpu";
 
+  const reason = online?.over?.reason;
+  const note = !reason || reason === "score" ? null
+    : reason === "left" ? (won ? "היריב יצא מהמשחק." : null)
+    : reason === "away" ? (won ? "היריב התנתק ולא חזר תוך 2 דקות." : "החיבור שלך נותק ליותר מ-2 דקות.")
+    : won ? "היריב לא שיחק שלושה תורות ברצף." : "לא שיחקת שלושה תורות ברצף.";
+  const gone = online && (reason === "left" || online.over?.gone);
+  const asked = online?.again?.me, invited = online?.again?.opponent;
   const emoji = won ? "🏆" : "😔";
   const titleColor = won ? "#e3ad4a" : "#ef4444";
   const borderColor = titleColor;
   const titleText = won
     ? (isMP ? "שחקן 1 ניצח!" : "ניצחת!")
-    : (isMP ? "שחקן 2 ניצח!" : "המחשב ניצח!");
+    : (isMP ? "שחקן 2 ניצח!" : online ? (result === "none" ? "המשחק הופסק" : "היריב ניצח!") : "המחשב ניצח!");
 
   // Score breakdown across every deck played in the match
   const breakdown = (t, basras) => [
@@ -979,6 +796,9 @@ function EndScreen({ result, playerScore, cpuScore, playerBasras, cpuBasras, mod
         <div className="px-6 pt-6 pb-4">
           <div className="text-5xl mb-3">{emoji}</div>
           <h2 className="text-3xl" style={{ color: titleColor, fontFamily: DISPLAY }}>{titleText}</h2>
+          {note && <p className="text-sm mt-2" style={{ color: C.linen }}>{note}</p>}
+          {online && !gone && (asked || invited) && <p className="text-sm mt-2 font-bold" role="status" style={{ color: C.straw }}>{asked ? "מחכים שהיריב יסכים..." : "היריב רוצה עוד משחק!"}</p>}
+          {online?.over?.gone && <p className="text-sm mt-2" style={{ color: C.linen }}>היריב יצא.</p>}
         </div>
 
         {/* Score columns */}
@@ -1027,11 +847,11 @@ function EndScreen({ result, playerScore, cpuScore, playerBasras, cpuBasras, mod
           <button onClick={onMenu} className="flex-1 py-2.5 rounded-xl font-bold text-white/70 border border-white/20 hover:bg-white/10 transition-all text-sm flex items-center justify-center gap-1">
             <ChevronLeft size={14} /> תפריט
           </button>
-          <button onClick={onRestart}
-            className="flex-1 py-2.5 rounded-xl font-bold text-slate-900 flex items-center justify-center gap-2"
+          {!gone && <button onClick={onRestart} disabled={!!asked}
+            className="disabled:opacity-60 flex-1 py-2.5 rounded-xl font-bold text-slate-900 flex items-center justify-center gap-2"
             style={{ background: "#e3ad4a" }}>
             <RefreshCw size={14} /> שוב
-          </button>
+          </button>}
         </div>
       </motion.div>
     </motion.div>
@@ -1082,7 +902,7 @@ function PassDeviceScreen({ toPlayer, onReveal }) {
 }
 
 // ─── Mode Selector Screen ──────────────────────────────────────────────────────
-function ModeSelector({ onSelect }) {
+function ModeSelector({ onSelect, onFriend, onResume, creating }) {
   const [showInfo, setShowInfo] = useState(false);
   const fan = [{ rank: "J", suit: "♣" }, { rank: "Q", suit: "♥" }, { rank: "K", suit: "♠" }, { rank: "7", suit: "♦" }];
   return (
@@ -1115,10 +935,14 @@ function ModeSelector({ onSelect }) {
           className="w-full py-3.5 text-xl" style={{ fontFamily: DISPLAY, background: C.straw, color: C.night, borderRadius: 14, boxShadow: `0 5px 0 ${C.strawDark}, 0 12px 24px rgba(0,0,0,.4)` }}>
           שחק נגד המחשב
         </motion.button>
-        <div className="flex items-center justify-between w-full mt-1.5 px-4 py-2.5 text-sm cursor-not-allowed" aria-disabled="true"
-          style={{ borderRadius: 14, border: "1px solid rgba(251,245,230,.2)", color: "rgba(251,245,230,.62)" }}>
-          <span className="flex items-center gap-2"><Users size={16} />שחקנים מקומיים</span><span>בקרוב</span>
-        </div>
+        <button onClick={onFriend} disabled={!onlineReady || creating}
+          className="flex items-center justify-center gap-2 w-full mt-1.5 py-3 text-lg font-bold disabled:cursor-not-allowed disabled:opacity-60"
+          style={{ borderRadius: 14, border: `1.5px solid ${C.straw}`, color: C.linen }}>
+          <Users size={18} />{creating ? "פותחים שולחן..." : onlineReady ? "שחק עם חבר" : "שחק עם חבר (בקרוב)"}
+        </button>
+        {onResume && (
+          <button onClick={onResume} className="text-base font-bold underline underline-offset-4 py-1" style={{ color: C.straw }}>חזרה למשחק עם החבר</button>
+        )}
         <button onClick={() => setShowInfo(true)} className="flex items-center gap-2 px-4 py-2 text-base font-bold" style={{ color: C.linen }}>
           <Info size={16} />חוקי המשחק
         </button>
@@ -1132,37 +956,57 @@ function ModeSelector({ onSelect }) {
 // ═══════════════════════════════════════════════════════════════════════════════
 // GAME STATE INIT
 // ═══════════════════════════════════════════════════════════════════════════════
-function initGame(mode) {
-  let deck = shuffle(buildDeck());
-  let tableCards = [];
-  let attempts = 0;
-  while (tableCards.length < 4 && attempts < 100) {
-    attempts++;
-    const card = deck.shift();
-    if (isSpecialClear(card)) { deck.push(card); deck = shuffle(deck); }
-    else tableCards.push(card);
-  }
-  return {
-    mode,
-    deck, tableCards,
-    playerHand: deck.splice(0, 4),   // P1 always
-    cpuHand: deck.splice(0, 4),       // P2 or CPU
-    playerCaptured: [], cpuCaptured: [],
-    playerScore: 0, cpuScore: 0,
-    playerBasras: 0, cpuBasras: 0,
-    playerTotals: EMPTY_TOTALS, cpuTotals: EMPTY_TOTALS,
-    playerStreak: 0, cpuStreak: 0,
-    lastCaptor: null,
-    phase: PHASE.PLAYER_TURN,
-    selectedCard: null,
+const ONLINE_ERRORS = {
+  missing: "השולחן כבר לא קיים. בקשו מהחבר קישור חדש.",
+  full: "כבר יושבים שני שחקנים בשולחן הזה.",
+  replaced: "המשחק נפתח במכשיר או בחלון אחר.",
+  busy: "נפתחו יותר מדי שולחנות. נסו שוב בעוד דקה.",
+  server: "לא הצלחנו להתחבר לשרת. בדקו את האינטרנט ונסו שוב.",
+};
+
+// Invitation, waiting and connection problems, before the cards are dealt
+function Lobby({ code, invited, error, connected, onJoin, onBack }) {
+  const [copied, setCopied] = useState(false);
+  const link = inviteLink(code ?? "");
+  const text = `בואו לשחק איתי בסרה! ${link}`;
+  const copy = async () => {
+    try { await navigator.clipboard.writeText(link); setCopied(true); setTimeout(() => setCopied(false), 2000); } catch { setCopied(false); }
   };
+  const primary = { fontFamily: DISPLAY, background: C.straw, color: C.night, borderRadius: 14, boxShadow: `0 5px 0 ${C.strawDark}, 0 12px 24px rgba(0,0,0,.4)` };
+  return (
+    <div dir="rtl" lang="he" className="relative h-dvh flex flex-col items-center overflow-hidden" style={{ background: SCREEN_BG, fontFamily: BODY, color: C.linen }}>
+      <TibebBand height={12} />
+      <div className="relative flex-1 w-full min-h-0 flex items-center justify-center" aria-hidden="true">
+        <Mesob style={{ position: "absolute", height: "88%", maxWidth: "92vw" }} />
+        <BunaCup style={{ top: "20%", left: "calc(50% - 20dvh)", transform: "translateX(-50%)" }} />
+        {!error && !invited && <BunaCup delay={0.6} style={{ bottom: "20%", right: "calc(50% - 20dvh)", transform: "translateX(50%)", opacity: 0.35 }} />}
+      </div>
+      <div className="relative z-10 w-full max-w-sm px-6 pb-8 flex flex-col items-center gap-3 text-center shrink-0" role="status">
+        <h1 style={{ fontFamily: DISPLAY, color: C.straw, fontSize: 34, lineHeight: 1.15 }}>
+          {error ? "אי אפשר להיכנס לשולחן" : invited ? "חבר הזמין אותך לבסרה" : "השולחן מוכן"}
+        </h1>
+        <p className="text-base" style={{ color: "rgba(251,245,230,.85)" }}>
+          {error ? ONLINE_ERRORS[error] ?? ONLINE_ERRORS.server
+            : invited ? "שני שחקנים, 30 שניות לכל תור. הראשון ל-52 מנצח."
+            : !connected ? "מתחברים..." : "שלחו לחבר את הקישור. המשחק יתחיל כששניכם בשולחן."}
+        </p>
+        {!error && invited && <button onClick={onJoin} className="w-full py-3.5 text-xl" style={primary}>להצטרף למשחק</button>}
+        {!error && !invited && <>
+          <a href={`https://wa.me/?text=${encodeURIComponent(text)}`} target="_blank" rel="noopener noreferrer" className="w-full py-3.5 text-xl" style={primary}>לשלוח בוואטסאפ</a>
+          <button onClick={copy} className="w-full py-3 text-lg font-bold" style={{ borderRadius: 14, border: `1.5px solid ${C.straw}` }}>{copied ? "הקישור הועתק" : "להעתיק קישור"}</button>
+        </>}
+        <button onClick={onBack} className="py-2 text-base font-bold" style={{ color: "rgba(251,245,230,.85)" }}>{error ? "לדף הבית" : "ביטול"}</button>
+      </div>
+      <TibebBand height={12} />
+    </div>
+  );
 }
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // MAIN COMPONENT
 // ═══════════════════════════════════════════════════════════════════════════════
 export default function BasraGame() {
-  const [screen, setScreen] = useState("menu"); // "menu" | "game"
+  const [screen, setScreen] = useState(invitedCode && onlineReady ? "lobby" : "menu"); // "menu" | "lobby" | "game"
   const [mode, setMode] = useState(null);
   const [game, setGame] = useState(null);
   const [showInfo, setShowInfo] = useState(false);
@@ -1186,6 +1030,11 @@ export default function BasraGame() {
   const fxTimer = useRef(null);
   const [dealKey, setDealKey] = useState(0); // bumped on each new deal to retrigger fly-in
   const TURN_SECONDS = 30;
+
+  // Online game against a friend. The server holds the real game; this is only what it shows us
+  const [online, setOnline] = useState({ code: invitedCode, invited: !!invitedCode, connected: false, error: null, opponent: null, awayUntil: null, over: null, again: null });
+  const [creating, setCreating] = useState(false);
+  const room = useRef(null);
 
   const cpuTimer = useRef(null);
   const countdownRef = useRef(null);
@@ -1218,193 +1067,25 @@ export default function BasraGame() {
     }
   }, [addToast]);
 
-  const computeFinalScore = useCallback((g) => {
-    let ps = g.playerScore, cs = g.cpuScore;
-    if (g.playerCaptured.some(is2Spades)) ps += 2;
-    if (g.cpuCaptured.some(is2Spades)) cs += 2;
-    if (g.playerCaptured.some(is10Diamonds)) ps += 3;
-    if (g.cpuCaptured.some(is10Diamonds)) cs += 3;
-    ps += g.playerCaptured.filter(isAce).length;
-    cs += g.cpuCaptured.filter(isAce).length;
-    ps += g.playerCaptured.filter(isJack).length;
-    cs += g.cpuCaptured.filter(isJack).length;
-    if (g.playerCaptured.length > g.cpuCaptured.length) ps += 6;
-    else if (g.cpuCaptured.length > g.playerCaptured.length) cs += 6;
-    return { playerScore: ps, cpuScore: cs };
-  }, []);
 
   const playCardMove = useCallback((card, isPlayer) => {
-    setGame(prev => {
-      if (!prev) return prev;
-      const expectedPhase = isPlayer ? PHASE.PLAYER_TURN : (prev.mode === MODE.LOCAL_MP ? PHASE.P2_TURN : PHASE.CPU_TURN);
-      if (prev.phase !== expectedPhase) return prev;
-
-      const g = { ...prev, deck: [...prev.deck] }; // copy the deck: splice below must not touch prev
-      const hand = isPlayer ? [...g.playerHand] : [...g.cpuHand];
-      const idx = hand.findIndex(c => c.id === card.id);
-      if (idx === -1) return prev;
-      hand.splice(idx, 1);
-
-      const capture = bestCapture(card, g.tableCards);
-      let newTable = [...g.tableCards];
-      let captured = [];
-      // Compute all flags right here, synchronously, in the updater
-      const didCapture = !!capture;
-      const didJack = isJack(card);
-      const did7D = is7Diamonds(card);
-      let didBasra = false;
-
-      if (capture) {
-        captured = [...capture, card];
-        const ids = new Set(capture.map(c => c.id));
-        newTable = newTable.filter(c => !ids.has(c.id));
-        // Basra: cleared whole table, not with Jack/7D (a queen or king taking its match counts), AND the table didn't consist only of Jacks/7D
-        const tableWasOnlySpecial = prev.tableCards.length > 0 &&
-          prev.tableCards.every(c => isSpecialClear(c));
-        if (!didJack && !did7D && newTable.length === 0 && !tableWasOnlySpecial) didBasra = true;
-        // Koma (7♦): valid only if table has cards AND:
-        //   - exactly one face card (J/Q/K) alone, OR
-        //   - all cards are number cards (A-10, not 7♦) with total sum ≤ 10
-        if (did7D && capture.length > 0) {
-          const tableBefore = prev.tableCards;
-          const isFaceCard = (c) => ["J", "Q", "K"].includes(c.rank);
-          const tableHas7D = tableBefore.some(is7Diamonds);
-          const faceCount = tableBefore.filter(isFaceCard).length;
-          const allNumbers = tableBefore.every(c => !isFaceCard(c)) && !tableHas7D;
-          const tableSum = tableBefore.reduce((s, c) => s + cardValue(c), 0);
-          const validKoma =
-            (faceCount === 1 && tableBefore.length === 1) || // single face card alone
-            (allNumbers && tableSum <= 10);                   // all numbers (no 7♦) summing ≤10
-          if (validKoma) didBasra = true;
-        }
-      } else {
-        newTable = [...newTable, card];
-      }
-
-      if (isPlayer) {
-        g.playerHand = hand;
-        if (!didBasra) g.playerStreak = 0;
-        if (capture) {
-          g.playerCaptured = [...g.playerCaptured, ...captured];
-          g.lastCaptor = "player";
-          if (didBasra) {
-            g.playerScore += 10; g.playerBasras++;
-            g.playerStreak = prev.playerStreak + 1; g.cpuStreak = 0;
-          }
-        }
-      } else {
-        g.cpuHand = hand;
-        if (!didBasra) g.cpuStreak = 0;
-        if (capture) {
-          g.cpuCaptured = [...g.cpuCaptured, ...captured];
-          g.lastCaptor = "cpu";
-          if (didBasra) {
-            g.cpuScore += 10; g.cpuBasras++;
-            g.cpuStreak = prev.cpuStreak + 1; g.playerStreak = 0;
-          }
-        }
-      }
-
-      g.tableCards = newTable;
-      g.selectedCard = null;
-
-      // Next phase / dealing
-      const p1Empty = g.playerHand.length === 0, p2Empty = g.cpuHand.length === 0;
-      const dealNew = !!(p1Empty && p2Empty && g.deck.length > 0);
-
-      // Attach FX metadata to state — useEffect will read it and fire effects
-      const streak = isPlayer ? g.playerStreak : g.cpuStreak;
-      g._pendingFX = { didBasra, didCapture, didJack, did7D, isPlayer, streak, dealNew,
-        p2Label: prev.mode === MODE.LOCAL_MP ? "שחקן 2" : "מחשב",
-        card, captured: capture ?? [],
-        _id: (prev._pendingFX?._id ?? 0) + 1 };
-
-      if (p1Empty && p2Empty) {
-        if (g.deck.length >= 8) {
-          g.playerHand = g.deck.splice(0, 4);
-          g.cpuHand = g.deck.splice(0, 4);
-          if (g.mode === MODE.LOCAL_MP) {
-            g._nextPhaseAfterPass = PHASE.PLAYER_TURN;
-            g.phase = PHASE.PASS_SCREEN;
-          } else {
-            g.phase = PHASE.PLAYER_TURN;
-          }
-        } else if (g.deck.length > 0 && g.deck.length < 8) {
-          // Deal remaining cards evenly (up to 4 each)
-          g.playerHand = g.deck.splice(0, Math.min(4, g.deck.length));
-          if (g.deck.length > 0) g.cpuHand = g.deck.splice(0, Math.min(4, g.deck.length));
-          if (g.mode === MODE.LOCAL_MP) {
-            g._nextPhaseAfterPass = PHASE.PLAYER_TURN;
-            g.phase = PHASE.PASS_SCREEN;
-          } else {
-            g.phase = PHASE.PLAYER_TURN;
-          }
-        } else {
-          // No cards left — give remaining table cards to last captor
-          if (g.lastCaptor === "player") g.playerCaptured = [...g.playerCaptured, ...g.tableCards];
-          else if (g.lastCaptor === "cpu") g.cpuCaptured = [...g.cpuCaptured, ...g.tableCards];
-          g.tableCards = [];
-          const final = computeFinalScore(g);
-          g.playerScore = final.playerScore; g.cpuScore = final.cpuScore;
-
-          g.playerTotals = addRoundTotals(g.playerTotals, g.playerCaptured, g.cpuCaptured);
-          g.cpuTotals = addRoundTotals(g.cpuTotals, g.cpuCaptured, g.playerCaptured);
-          // This deck is now part of the score, so clear it — otherwise it would be counted twice
-          g.playerCaptured = []; g.cpuCaptured = [];
-
-          if (matchWinner(g.playerScore, g.cpuScore)) {
-            g.phase = PHASE.GAME_END;
-          } else {
-            // Nobody reached 52, or both did with the same score — shuffle new deck, keep scores, continue
-            let newDeck = shuffle(buildDeck());
-            let newTable = [];
-            let attempts = 0;
-            while (newTable.length < 4 && attempts < 100) {
-              attempts++;
-              const card = newDeck.shift();
-              if (isSpecialClear(card)) { newDeck.push(card); newDeck = shuffle(newDeck); }
-              else newTable.push(card);
-            }
-            g.deck = newDeck;
-            g.tableCards = newTable;
-            g.playerHand = newDeck.splice(0, 4);
-            g.cpuHand = newDeck.splice(0, 4);
-            g.lastCaptor = null;
-            g.playerStreak = 0; g.cpuStreak = 0;
-            g._pendingFX = { ...(g._pendingFX ?? {}), dealNew: true, newDeck: true, tieBreak: g.playerScore >= WIN_SCORE, _id: (g._pendingFX?._id ?? 0) + 1 };
-            if (g.mode === MODE.LOCAL_MP) {
-              g._nextPhaseAfterPass = PHASE.PLAYER_TURN;
-              g.phase = PHASE.PASS_SCREEN;
-            } else {
-              g.phase = PHASE.PLAYER_TURN;
-            }
-          }
-        }
-      } else {
-        if (g.mode === MODE.LOCAL_MP) {
-          g._nextPhaseAfterPass = isPlayer ? PHASE.P2_TURN : PHASE.PLAYER_TURN;
-          g.phase = PHASE.PASS_SCREEN;
-        } else {
-          g.phase = isPlayer ? PHASE.CPU_TURN : PHASE.PLAYER_TURN;
-        }
-      }
-
-      return g;
-    });
-  }, [computeFinalScore]);
+    if (room.current) { if (isPlayer) room.current.play(card.id); return; } // the server decides
+    setGame(prev => (prev ? applyMove(prev, card.id, isPlayer) : prev));
+  }, []);
 
   // Opening the menu, the rules or a confirmation dialog pauses the game
-  const paused = showInfo || confirmQuit || confirmRestart || menuOpen;
+  const isOnline = mode === MODE.ONLINE;
+  const paused = !isOnline && (showInfo || confirmQuit || confirmRestart || menuOpen); // a friend is waiting: no pausing online
 
   // CPU turn
   useEffect(() => {
-    if (!game || paused || game.phase !== PHASE.CPU_TURN) return;
+    if (!game || isOnline || paused || game.phase !== PHASE.CPU_TURN) return;
     cpuTimer.current = setTimeout(() => {
       const { card } = cpuChooseCard(game.cpuHand, game.tableCards, game.playerHand);
       playCardMove(card, false);
     }, 1700);
     return () => clearTimeout(cpuTimer.current);
-  }, [game?.phase, game?.cpuHand, game?.tableCards, paused, playCardMove]);
+  }, [game?.phase, game?.cpuHand, game?.tableCards, paused, isOnline, playCardMove]);
 
   // Fire all sound/animation effects based on _pendingFX stored in state
   const lastFXRef = useRef(null);
@@ -1418,7 +1099,7 @@ export default function BasraGame() {
 
     if (didCapture) {
       setPlay({ id: fx._id, card: fx.card, captured: fx.captured, isPlayer,
-        label: isPlayer && fx.p2Label === "מחשב" ? "לקחת" : isPlayer ? "שחקן 1 לקח" : fx.p2Label === "מחשב" ? "המחשב לקח" : `${fx.p2Label} לקח` });
+        label: isPlayer && fx.p2Label !== "שחקן 2" ? "לקחת" : isPlayer ? "שחקן 1 לקח" : fx.p2Label === "מחשב" ? "המחשב לקח" : fx.p2Label === "היריב" ? "היריב לקח" : `${fx.p2Label} לקח` });
       clearTimeout(playTimer.current);
       playTimer.current = setTimeout(() => setPlay(null), didBasra ? 750 : isPlayer ? 900 : 1300);
     }
@@ -1448,32 +1129,34 @@ export default function BasraGame() {
   const activePlayerPhase = game?.phase === PHASE.PLAYER_TURN || game?.phase === PHASE.P2_TURN;
   // Full time at the start of every turn (closing a dialog must not refill it)
   useEffect(() => {
+    if (isOnline) return; // online, the server's clock is used
     timeLeftRef.current = TURN_SECONDS;
     setTimeLeft(TURN_SECONDS);
-  }, [game?.phase, cardsRevealed]);
+  }, [game?.phase, cardsRevealed, isOnline]);
 
   const gameRef = useRef(null);
   gameRef.current = game;
   useEffect(() => {
     clearInterval(countdownRef.current);
-    if (!activePlayerPhase || !cardsRevealed || paused) return;
+    if (!activePlayerPhase || !cardsRevealed || paused || (isOnline && !online.connected)) return;
     countdownRef.current = setInterval(() => {
-      timeLeftRef.current -= 1;
+      timeLeftRef.current = Math.max(0, timeLeftRef.current - 1);
       setTimeLeft(timeLeftRef.current);
       if (timeLeftRef.current <= 10 && timeLeftRef.current > 0) playTick(audio(), timeLeftRef.current <= 5);
       if (timeLeftRef.current <= 0) {
         clearInterval(countdownRef.current);
+        if (isOnline) return;
         const g = gameRef.current;
         const isP1 = g?.phase === PHASE.PLAYER_TURN;
         const hand = isP1 ? g.playerHand : g?.cpuHand;
         if (!hand?.length) return;
         playTimeoutBuzz(audio());
         addToast("הזמן נגמר! שוחק קלף אקראי", "⏱️");
-        playCardMove(hand[Math.floor(Math.random() * hand.length)], isP1);
+        playCardMove(hand[randomInt(hand.length)], isP1);
       }
     }, 1000);
     return () => clearInterval(countdownRef.current);
-  }, [game?.phase, cardsRevealed, activePlayerPhase, paused, playCardMove, addToast]);
+  }, [game?.phase, cardsRevealed, activePlayerPhase, paused, isOnline, online.connected, game?.turnKey, playCardMove, addToast]);
 
   // When pass screen appears, hide cards
   useEffect(() => {
@@ -1516,21 +1199,85 @@ export default function BasraGame() {
     setTimeout(() => { playCardRustle(audio()); setDealKey(k => k + 1); }, 200);
   };
 
+  // ── Online ──
+  const resetEffects = () => {
+    setToasts([]); setGoldFlash(false); setFireActive(false); setCurrentStreak(0);
+    setScreenShake(false); setBasraPopup({ show: false, isPlayer: true, streak: 1 });
+    clearTimeout(playTimer.current); clearTimeout(fxTimer.current); setPlay(null); setHoverCard(null);
+  };
+  const enterRoom = (code) => {
+    room.current?.stop();
+    let fresh = true, shown = null; // fresh: first state after a (re)connection
+    setOnline({ code, invited: false, connected: false, error: null, opponent: null, awayUntil: null, over: null, again: null });
+    setMode(MODE.ONLINE); setScreen("lobby"); setCardsRevealed(true); resetEffects();
+    room.current = connectRoom(code, {
+      onLink: (connected) => { if (!connected) fresh = true; setOnline(o => ({ ...o, connected })); },
+      onError: (error) => { room.current = null; setGame(null); setMode(null); setScreen("lobby"); setOnline(o => ({ ...o, error, invited: false })); },
+      onTimeout: () => { playTimeoutBuzz(audio()); addToast("הזמן נגמר! שוחק קלף אקראי", "⏱️"); },
+      onState: (m) => {
+        setOnline(o => ({ ...o, connected: true, opponent: m.opponent, over: m.over, again: m.again,
+          awayUntil: m.opponent.awayMs === null ? null : Date.now() + m.opponent.awayMs }));
+        if (m.status === "waiting" || !m.view) return;
+        const v = m.view, started = shown !== "playing" && m.status === "playing";
+        if (started) { resetEffects(); setTimeout(() => { playCardRustle(audio()); setDealKey(k => k + 1); }, 200); }
+        if (fresh || started) lastFXRef.current = v._pendingFX?._id ?? null; // do not replay old effects
+        fresh = false; shown = m.status;
+        timeLeftRef.current = Math.ceil((m.turnMs ?? TURN_SECONDS * 1000) / 1000);
+        setTimeLeft(timeLeftRef.current);
+        setGame({
+          ...v, selectedCard: null, turnKey: Date.now(),
+          phase: m.status === "over" ? PHASE.GAME_END : v.phase,
+          deck: { length: v.deckCount },
+          cpuHand: Array.from({ length: v.opponentCount }, (_, i) => ({ id: `hidden${i}` })),
+        });
+        setScreen("game");
+      },
+    });
+  };
+  const playWithFriend = async () => {
+    if (creating) return;
+    audio(); setCreating(true);
+    try { enterRoom(await createRoom()); }
+    catch (e) { setOnline(o => ({ ...o, code: null, invited: false, error: e.message === "busy" ? "busy" : "server" })); setScreen("lobby"); }
+    setCreating(false);
+  };
+  const leaveRoom = () => {
+    if (room.current) room.current.leave(); else forgetRoom();
+    room.current = null; resetEffects();
+    setScreen("menu"); setGame(null); setMode(null);
+    setOnline(o => ({ ...o, code: null, invited: false, error: null }));
+  };
+  useEffect(() => {
+    if (onlineReady && invitedCode && savedRoom()?.code === invitedCode) enterRoom(invitedCode); // already seated there
+    const newInvite = () => { if (/^#[a-z2-9]{12}$/.test(window.location.hash)) window.location.reload(); };
+    window.addEventListener("hashchange", newInvite);
+    return () => { window.removeEventListener("hashchange", newInvite); room.current?.stop(); };
+  }, []);
+
   const goMenu = () => setConfirmQuit(true);
 
   const handleConfirmQuit = () => {
     clearTimeout(cpuTimer.current); clearInterval(countdownRef.current);
     setConfirmQuit(false);
+    if (isOnline) return leaveRoom();
     setScreen("menu"); setGame(null); setMode(null);
   };
 
   // From EndScreen — no confirmation needed, game is already over
   const goMenuDirect = () => {
     clearTimeout(cpuTimer.current); clearInterval(countdownRef.current);
+    if (isOnline) return leaveRoom();
     setScreen("menu"); setGame(null); setMode(null);
   };
 
-  if (screen === "menu") return <ModeSelector onSelect={startGame} />;
+  if (screen === "menu") {
+    const saved = onlineReady ? savedRoom() : null;
+    return <ModeSelector onSelect={startGame} onFriend={playWithFriend} creating={creating} onResume={saved ? () => { audio(); enterRoom(saved.code); } : null} />;
+  }
+  if (screen === "lobby") {
+    return <Lobby code={online.code} invited={online.invited} error={online.error} connected={online.connected}
+      onJoin={() => { audio(); enterRoom(online.code); }} onBack={leaveRoom} />;
+  }
   if (!game) return null;
 
   const isMP = mode === MODE.LOCAL_MP;
@@ -1543,7 +1290,7 @@ export default function BasraGame() {
 
   // Labels
   const p1Label = isMP ? "שחקן 1" : "אתה";
-  const p2Label = isMP ? "שחקן 2" : "מחשב";
+  const p2Label = isMP ? "שחקן 2" : isOnline ? "היריב" : "מחשב";
 
   // Which hand is "active" (bottom = current player)
   // In VS CPU: P1 always bottom, CPU always top
@@ -1558,7 +1305,9 @@ export default function BasraGame() {
   const topLabel = isMP ? (isP2Turn ? p1Label : p2Label) : p2Label;
   const bottomIsP1 = !isMP || !isP2Turn; // is the bottom hand P1's hand?
 
-  const result = game.phase === PHASE.GAME_END ? matchWinner(game.playerScore, game.cpuScore) : null;
+  const result = game.phase !== PHASE.GAME_END ? null
+    : isOnline ? (online.over?.won === null ? "none" : online.over?.won ? "player" : "cpu")
+    : matchWinner(game.playerScore, game.cpuScore);
 
   const timeCritical = timeLeft <= 5, timeUrgent = timeLeft <= 10;
 
@@ -1592,7 +1341,7 @@ export default function BasraGame() {
       </AnimatePresence>
       <AnimatePresence>
         {confirmQuit && (
-          <ConfirmQuitModal onConfirm={handleConfirmQuit} onCancel={() => setConfirmQuit(false)} />
+          <ConfirmQuitModal online={isOnline} onConfirm={handleConfirmQuit} onCancel={() => setConfirmQuit(false)} />
         )}
       </AnimatePresence>
       <AnimatePresence>
@@ -1608,7 +1357,7 @@ export default function BasraGame() {
           <EndScreen result={result} playerScore={game.playerScore} cpuScore={game.cpuScore}
             playerBasras={game.playerBasras} cpuBasras={game.cpuBasras}
             playerTotals={game.playerTotals} cpuTotals={game.cpuTotals}
-            mode={mode} onRestart={restart} onMenu={goMenuDirect} />
+            mode={mode} online={isOnline ? online : null} onRestart={isOnline ? () => { audio(); room.current?.again(); } : restart} onMenu={goMenuDirect} />
         )}
       </AnimatePresence>
 
@@ -1651,12 +1400,14 @@ export default function BasraGame() {
                   חזרה לתפריט
                 </button>
                 <div className="h-px mx-3" style={{ background: "rgba(255,255,255,0.06)" }} />
+                {!isOnline && <>
                 <button onClick={() => { setMenuOpen(false); setConfirmRestart(true); }}
                   className="flex items-center gap-3 px-4 py-3 text-sm text-white/70 hover:bg-white/10 hover:text-white transition-all text-right w-full">
                   <RefreshCw size={15} className="text-white/40" />
                   משחק חדש
                 </button>
                 <div className="h-px mx-3" style={{ background: "rgba(255,255,255,0.06)" }} />
+                </>}
                 <button onClick={() => { setMenuOpen(false); setShowInfo(true); }}
                   className="flex items-center gap-3 px-4 py-3 text-sm text-white/70 hover:bg-white/10 hover:text-white transition-all text-right w-full">
                   <Info size={15} className="text-white/40" />
@@ -1678,7 +1429,7 @@ export default function BasraGame() {
       {/* ── Opponent ── */}
       <div className="px-3 relative z-10 shrink-0">
         <PlayerPanel label={topLabel} {...(bottomIsP1 ? p2Panel : p1Panel)}
-          active={isCpuTurn} status={isCpuTurn ? "חושב..." : null} />
+          active={isCpuTurn} status={isCpuTurn ? (isOnline ? "בתור" : "חושב...") : null} />
         <div className="flex justify-center mt-1.5" style={{ minHeight: `calc(${CARD_W.small} * 1.42)` }}>
           <AnimatePresence>
             {topHand.map((c, i) => (
@@ -1716,6 +1467,7 @@ export default function BasraGame() {
           </AnimatePresence>
         </motion.div>
         <PlayedOverlay play={play} />
+        {isOnline && game.phase !== PHASE.GAME_END && <ConnectionNotice connected={online.connected} awayUntil={online.awayUntil} />}
       </div>
 
       {/* ── You ── */}
@@ -1727,7 +1479,7 @@ export default function BasraGame() {
           {isMP && !cardsRevealed ? bottomHand.map(c => <CardBack key={c.id} />) : (
             <AnimatePresence mode="popLayout">
               {bottomHand.map((card, i) => {
-                const isMyTurn = bottomIsP1 ? isP1Turn : isP2Turn;
+                const isMyTurn = (bottomIsP1 ? isP1Turn : isP2Turn) && (!isOnline || online.connected);
                 const mid = (bottomHand.length - 1) / 2;
                 return (
                   <motion.div key={`${card.id}-${dealKey}`} layout
