@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback, useRef } from "react";
 import basraWordUrl from "./assets/basra-word.mp3";
-import { motion, AnimatePresence, MotionConfig } from "framer-motion";
+import { motion, AnimatePresence, MotionConfig, useReducedMotion } from "framer-motion";
 import "@fontsource/suez-one";
 import "@fontsource-variable/assistant";
 import { RefreshCw, Info, X, Flame, Eye, Users, ChevronLeft, Menu, SmilePlus, Timer, Volume2, VolumeX } from "lucide-react";
@@ -185,6 +185,7 @@ function Mesob({ style }) {
 // Buna: Ethiopian coffee in a sini (a small cup without a handle), seen from above like the table
 const SINI_DIAMONDS = Array.from({ length: 14 }, (_, i) => (i * 360) / 14);
 function BunaCup({ style, delay = 0 }) {
+  const calm = useReducedMotion();
   return (
     <svg aria-hidden="true" viewBox="-50 -50 100 100" className="absolute pointer-events-none"
       style={{ width: "clamp(42px, min(16vw, 9dvh), 76px)", overflow: "visible", ...style }}>
@@ -205,7 +206,7 @@ function BunaCup({ style, delay = 0 }) {
       <circle cx=".7" cy="1" r="18.900" fill="none" stroke="#a8652f" strokeWidth="1.300" opacity=".75" />
       <path d="M-14.500-3A15 15 0 0 1-8.500-11.500" fill="none" stroke="#fff" strokeWidth="1.500" strokeLinecap="round" opacity=".45" />
       {/* steam rising towards the viewer */}
-      {[[-3, 2, 0], [5, -3, 1.900]].map(([x, y, d]) => (
+      {!calm && [[-3, 2, 0], [5, -3, 1.900]].map(([x, y, d]) => (
         <motion.circle key={x} cx={x} cy={y} r="13" fill="url(#steam)" initial={{ opacity: 0, scale: 0.4 }}
           animate={{ opacity: [0, 0.6, 0], scale: [0.4, 1.300, 2], x: [0, 3, 7], y: [0, -4, -9] }}
           transition={{ duration: 3.800, delay: d + delay, repeat: Infinity, ease: "easeOut" }} />
@@ -317,7 +318,7 @@ function PlayerPanel({ label, score, captured, opponentCards, basras, streak, ac
       <motion.div key={score} initial={{ scale: 1.35 }} animate={{ scale: 1 }} transition={{ type: "spring", stiffness: 300, damping: 14 }}
         className="text-center shrink-0" style={{ fontFamily: NUMBERS, fontWeight: 800, fontSize: 36, lineHeight: 1, minWidth: 42, color: active ? C.straw : C.linen }}>{score}</motion.div>
       <div className="flex-1 min-w-0">
-        <div className="flex items-baseline gap-2 whitespace-nowrap" style={{ color: C.linen }}>
+        <div className="flex flex-wrap items-baseline gap-x-2 whitespace-nowrap" style={{ color: C.linen }}>
           <span className="text-sm font-bold">{label}</span>
           {status && <span className="text-sm font-bold" style={{ color: C.straw }}>{status}</span>}
           {streak >= 2 && <StreakMeter streak={streak} small />}
@@ -448,7 +449,8 @@ function FireParticle({ x, y, delay, size, color, drift, dist }) {
   );
 }
 function FireOverlay({ active, streak }) {
-  if (!active) return null;
+  const calm = useReducedMotion();
+  if (!active || calm) return null;
   const count = streak >= 3 ? 42 : 28;
   const w = typeof window !== "undefined" ? window.innerWidth : 400;
   const h = typeof window !== "undefined" ? window.innerHeight : 700;
@@ -466,6 +468,8 @@ function FireOverlay({ active, streak }) {
 }
 
 function GoldFlash({ show, double: dbl }) {
+  const calm = useReducedMotion(); // no flashing for people who asked their device for less motion
+  if (calm) return null;
   return (
     <AnimatePresence>
       {show && (
@@ -675,7 +679,7 @@ function ConfirmRestartModal({ onConfirm, onCancel }) {
       <motion.div {...dialog}
         initial={{ scale: 0.8, y: 30 }} animate={{ scale: 1, y: 0 }} exit={{ scale: 0.85, y: 20 }}
         transition={{ type: "spring", stiffness: 320, damping: 22 }}
-        className="relative bg-[#2b0d14] border border-white/10 rounded-2xl p-6 max-w-xs w-full text-right shadow-2xl"
+        className="relative bg-[#2b0d14] border border-white/10 rounded-2xl p-6 max-w-xs w-full max-h-full overflow-y-auto text-right shadow-2xl"
         onClick={e => e.stopPropagation()}>
         <div className="text-3xl mb-3 text-center">🔄</div>
         <h2 className="text-lg font-bold text-white mb-2 text-center">להתחיל משחק חדש?</h2>
@@ -705,7 +709,7 @@ function ConfirmQuitModal({ onConfirm, onCancel, online }) {
       <motion.div {...dialog}
         initial={{ scale: 0.8, y: 30 }} animate={{ scale: 1, y: 0 }} exit={{ scale: 0.85, y: 20 }}
         transition={{ type: "spring", stiffness: 320, damping: 22 }}
-        className="relative bg-[#2b0d14] border border-white/10 rounded-2xl p-6 max-w-xs w-full text-right shadow-2xl"
+        className="relative bg-[#2b0d14] border border-white/10 rounded-2xl p-6 max-w-xs w-full max-h-full overflow-y-auto text-right shadow-2xl"
         onClick={e => e.stopPropagation()}>
         <div className="text-3xl mb-3 text-center">🚪</div>
         <h2 className="text-lg font-bold text-white mb-2 text-center">לצאת מהמשחק?</h2>
@@ -886,7 +890,7 @@ function EndScreen({ result, playerScore, cpuScore, playerBasras, cpuBasras, mod
     <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }}
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4">
       <motion.div {...dialog} initial={{ scale: 0.6, y: 60 }} animate={{ scale: 1, y: 0, transition: { type: "spring", stiffness: 200, damping: 18 } }}
-        className="text-center rounded-3xl border shadow-2xl w-full mx-auto overflow-hidden"
+        className="text-center rounded-3xl border shadow-2xl w-full mx-auto overflow-x-hidden overflow-y-auto max-h-full"
         style={{ maxWidth: 340, background: "#2b0d14", borderColor }}>
 
         {/* Result header */}
@@ -903,38 +907,38 @@ function EndScreen({ result, playerScore, cpuScore, playerBasras, cpuBasras, mod
         <div className="flex gap-3 px-4 pb-4 text-right">
           {/* Player 1 */}
           <div className="flex-1 rounded-2xl p-3" style={{ background: "rgba(255,255,255,0.05)", border: won ? "1px solid rgba(212,175,55,0.3)" : "1px solid rgba(255,255,255,0.06)" }}>
-            <div className="text-xs text-white/50 mb-1">{p1Label}</div>
+            <div className="text-xs text-white/75 mb-1">{p1Label}</div>
             <div className="text-2xl font-bold text-white mb-2">{playerScore}</div>
             {pBreak.length > 0 ? (
               <div className="space-y-1">
                 {pBreak.map((item, i) => (
                   <div key={i} className="flex justify-between text-xs">
                     <span dir="ltr" className="text-[#e3ad4a]">+{item.pts}</span>
-                    <span className="text-white/50">{item.label}</span>
+                    <span className="text-white/75">{item.label}</span>
                   </div>
                 ))}
               </div>
-            ) : <div className="text-xs text-white/25">—</div>}
-            <div className="mt-2 pt-2 border-t border-white/10 text-xs text-white/30">
+            ) : <div className="text-xs text-white/70">—</div>}
+            <div className="mt-2 pt-2 border-t border-white/10 text-xs text-white/70">
               {playerTotals.cards} קלפים
             </div>
           </div>
 
           {/* Player 2 / CPU */}
           <div className="flex-1 rounded-2xl p-3" style={{ background: "rgba(255,255,255,0.05)", border: lost ? "1px solid rgba(239,68,68,0.3)" : "1px solid rgba(255,255,255,0.06)" }}>
-            <div className="text-xs text-white/50 mb-1">{p2Label}</div>
+            <div className="text-xs text-white/75 mb-1">{p2Label}</div>
             <div className="text-2xl font-bold text-white mb-2">{cpuScore}</div>
             {cBreak.length > 0 ? (
               <div className="space-y-1">
                 {cBreak.map((item, i) => (
                   <div key={i} className="flex justify-between text-xs">
                     <span dir="ltr" className="text-[#e3ad4a]">+{item.pts}</span>
-                    <span className="text-white/50">{item.label}</span>
+                    <span className="text-white/75">{item.label}</span>
                   </div>
                 ))}
               </div>
-            ) : <div className="text-xs text-white/25">—</div>}
-            <div className="mt-2 pt-2 border-t border-white/10 text-xs text-white/30">
+            ) : <div className="text-xs text-white/70">—</div>}
+            <div className="mt-2 pt-2 border-t border-white/10 text-xs text-white/70">
               {cpuTotals.cards} קלפים
             </div>
           </div>
@@ -1004,7 +1008,7 @@ function ModeSelector({ onSelect, onFriend, onCode, onResume, creating }) {
   const [showInfo, setShowInfo] = useState(false);
   const fan = [{ rank: "J", suit: "♣" }, { rank: "Q", suit: "♥" }, { rank: "K", suit: "♠" }, { rank: "7", suit: "♦" }];
   return (
-    <div dir="rtl" lang="he" className="relative h-dvh flex flex-col items-center overflow-hidden"
+    <div dir="rtl" lang="he" className="relative h-dvh flex flex-col items-center overflow-x-hidden overflow-y-auto"
       style={{ background: SCREEN_BG, fontFamily: BODY, color: C.linen }}>
       <TibebBand height={12} />
       <AnimatePresence>
@@ -1015,7 +1019,7 @@ function ModeSelector({ onSelect, onFriend, onCode, onResume, creating }) {
       <p className="relative z-10 text-base sm:text-lg shrink-0" style={{ color: "rgba(251,245,230,.82)" }}>משחק הקלפים של שישי בערב</p>
 
       {/* The table, with a hand of cards on it */}
-      <div className="relative flex-1 w-full min-h-0 flex items-center justify-center">
+      <div className="relative flex-1 w-full flex items-center justify-center" style={{ minHeight: 130 }}>
         <Mesob style={{ position: "absolute", top: 12, height: "calc(100% + 24px)", maxWidth: "106vw" }} />
         <div className="relative flex justify-center" dir="ltr">
           {fan.map((c, i) => (
@@ -1090,7 +1094,7 @@ function CodeEntry({ onFound, onBack }) {
     if (value.length === 6 && value !== digits) submit(value);
   };
   return (
-    <div dir="rtl" lang="he" className="relative h-dvh flex flex-col items-center overflow-hidden" style={{ background: SCREEN_BG, fontFamily: BODY, color: C.linen }}>
+    <div dir="rtl" lang="he" className="relative h-dvh flex flex-col items-center overflow-x-hidden overflow-y-auto" style={{ background: SCREEN_BG, fontFamily: BODY, color: C.linen }}>
       <TibebBand height={12} />
       <form onSubmit={(e) => { e.preventDefault(); submit(digits); }} className="relative z-10 w-full max-w-sm px-6 flex flex-col items-center gap-3 text-center shrink-0" style={{ marginTop: "5dvh" }}>
         <label htmlFor="room-code" style={{ fontFamily: DISPLAY, color: C.straw, fontSize: 34, lineHeight: 1.15 }}>מה הקוד של החבר?</label>
@@ -1123,9 +1127,9 @@ function Lobby({ code, short, seated, invited, error, connected, onJoin, onBack 
   };
   const primary = { fontFamily: DISPLAY, background: C.straw, color: C.night, borderRadius: 14, boxShadow: `0 5px 0 ${C.strawDark}, 0 12px 24px rgba(0,0,0,.4)` };
   return (
-    <div dir="rtl" lang="he" className="relative h-dvh flex flex-col items-center overflow-hidden" style={{ background: SCREEN_BG, fontFamily: BODY, color: C.linen }}>
+    <div dir="rtl" lang="he" className="relative h-dvh flex flex-col items-center overflow-x-hidden overflow-y-auto" style={{ background: SCREEN_BG, fontFamily: BODY, color: C.linen }}>
       <TibebBand height={12} />
-      <div className="relative flex-1 w-full min-h-0 flex items-center justify-center" aria-hidden="true">
+      <div className="relative flex-1 w-full flex items-center justify-center" style={{ minHeight: 60 }} aria-hidden="true">
         <Mesob style={{ position: "absolute", height: "88%", maxWidth: "92vw" }} />
         <BunaCup style={{ top: "20%", left: "calc(50% - 20dvh)", transform: "translateX(-50%)" }} />
         {!error && !invited && <BunaCup delay={0.6} style={{ bottom: "20%", right: "calc(50% - 20dvh)", transform: "translateX(50%)", opacity: 0.35 }} />}
@@ -1509,13 +1513,13 @@ export default function BasraGame() {
   return (
     <MotionConfig reducedMotion="user">
     <div dir="rtl" lang="he"
-      className="relative h-dvh flex flex-col items-stretch select-none overflow-hidden"
+      className="game-screen relative h-dvh flex flex-col items-stretch select-none"
       style={{ background: SCREEN_BG, fontFamily: BODY, color: C.linen }}
       onClick={() => { audio(); }}>
 
       <p className="sr-only" role="status">{news}{showCountdown && game.phase !== PHASE.GAME_END ? " תורך." : ""}</p>
       <TibebBand height={8} />
-      <div className="relative z-10 flex flex-col flex-1 min-h-0">
+      <div className="game-table relative z-10 flex flex-col flex-1">
       <GoldFlash show={goldFlash} double={currentStreak >= 2} />
       <AnimatePresence>
         {fireActive && <FireOverlay key={fireKey} active streak={currentStreak} />}

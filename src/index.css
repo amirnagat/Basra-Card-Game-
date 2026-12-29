@@ -26,3 +26,11 @@ body {
   outline-offset: 3px;
 }
 [role="dialog"]:focus { outline: none; }
+
+/* The table fills the screen. On a very short one (phone on its side, browser zoomed in) it keeps its height and scrolls. */
+.game-screen { overflow: hidden; }
+.game-table { min-height: 0; }
+@media (max-height: 535px) {
+  .game-screen { overflow: hidden auto; }
+  .game-table { min-height: 520px; }
+}
