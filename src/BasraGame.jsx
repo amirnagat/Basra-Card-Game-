@@ -991,13 +991,13 @@ function ModeSelector({ onSelect, onFriend, onCode, onResume, creating }) {
           className="w-full py-3.5 text-xl" style={{ fontFamily: DISPLAY, background: C.straw, color: C.night, borderRadius: 14, boxShadow: `0 5px 0 ${C.strawDark}, 0 12px 24px rgba(0,0,0,.4)` }}>
           שחק נגד המחשב
         </motion.button>
-        <div className="flex gap-2.5 w-full mt-1.5">
+        <div className="flex flex-wrap gap-2.5 w-full mt-1.5">
         <button onClick={onFriend} disabled={!onlineReady || creating}
-          className="flex items-center justify-center gap-2 flex-1 py-3 text-lg font-bold disabled:cursor-not-allowed disabled:opacity-60"
+          className="flex items-center justify-center gap-2 flex-auto px-3 py-3 text-lg font-bold whitespace-nowrap disabled:cursor-not-allowed disabled:opacity-60"
           style={{ borderRadius: 14, border: `1.5px solid ${C.straw}`, color: C.linen }}>
-          <Users size={18} />{creating ? "פותחים שולחן..." : onlineReady ? "שחק עם חבר" : "שחק עם חבר (בקרוב)"}
+          <Users size={18} className="shrink-0" />{creating ? "פותחים..." : onlineReady ? "הזמן חבר" : "הזמן חבר (בקרוב)"}
         </button>
-        {onlineReady && <button onClick={onCode} className="px-5 py-3 text-lg font-bold whitespace-nowrap"
+        {onlineReady && <button onClick={onCode} className="flex-auto px-3 py-3 text-lg font-bold whitespace-nowrap"
           style={{ borderRadius: 14, border: "1.5px solid rgba(251,245,230,.45)", color: C.linen }}>יש לי קוד</button>}
         </div>
         {onResume && (
