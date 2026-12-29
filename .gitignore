@@ -12,4 +12,4 @@ dist/
 *.log
 .wrangler/
 .dev.vars
-public/licenses.txt
+licenses.html
