@@ -2,7 +2,7 @@ import { useState, useEffect, useCallback, useRef } from "react";
 import { motion, AnimatePresence, MotionConfig } from "framer-motion";
 import "@fontsource/suez-one";
 import "@fontsource-variable/assistant";
-import { RefreshCw, Info, X, Flame, Eye, EyeOff, Users, Monitor, ChevronLeft, Menu } from "lucide-react";
+import { RefreshCw, Info, X, Flame, Eye, Users, ChevronLeft, Menu } from "lucide-react";
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // AUDIO ENGINE

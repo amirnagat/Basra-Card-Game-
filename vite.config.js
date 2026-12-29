@@ -6,5 +6,6 @@ export default defineConfig({
   build: {
     outDir: 'dist',
     sourcemap: false,
+    assetsInlineLimit: 0, // keep fonts as files: the CSP blocks data: fonts
   }
 })
