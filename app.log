@@ -1,0 +1,23 @@
+2026-12-30 16:01:17.626 App[17448:52806] DiskCookieStorage changing policy from 2 to 0, cookie file: file:///Users/runner/Library/Developer/CoreSimulator/Devices/FE35E0E6-E9D0-43D9-B622-8DC82794E7D8/data/Containers/Data/Application/EE1E54B8-663D-47D2-BD73-3B8DF99FB65F/Library/Cookies/com.amirnagat.basra.binarycookies
+⚡️  Loading app at capacitor://localhost...
+⚡️  WebView loaded
+⚡️  [log] - CHECK native: true
+⚡️  [log] - CHECK origin: capacitor://localhost
+⚡️  [log] - CHECK insets: ["62px","34px",956,62,922]
+⚡️  [log] - CHECK plugins: [true,true]
+⚡️  [log] - CHECK shot: home
+⚡️  To Native ->  Haptics impact 105674670
+⚡️  TO JS undefined
+⚡️  [log] - CHECK hand: [[269,751,98,135],[174,749,92,131],[73,751,98,135]]
+⚡️  [log] - CHECK shot: game
+⚡️  [log] - CHECK saved: true
+⚡️  [log] - CHECK server: 200
+⚡️  [log] - CHECK privacy: מדיניות פרטיות | בסרה
+⚡️  [log] - CHECK terms: תנאי שימוש | בסרה
+⚡️  [log] - CHECK accessibility: הצהרת נגישות | בסרה
+⚡️  [log] - CHECK licenses: רישיונות קוד פתוח | בסרה
+⚡️  [log] - CHECK support: תמיכה | בסרה
+⚡️  [log] - CHECK room code shown: true
+⚡️  [log] - CHECK invite: https://wa.me/?text=בואו לשחק איתי בסרה! https://basra-card-game-orpin.vercel.app/#...
+⚡️  [log] - CHECK shot: invite
+⚡️  WebView loaded
