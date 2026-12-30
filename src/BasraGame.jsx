@@ -289,6 +289,36 @@ function CardBack({ size = "hand" }) {
   );
 }
 
+// One marker for each basra, on its player's side of the table: the card that made it, with a card turned over across it
+const BASRA_W = "clamp(25px, min(8vw, 4.6dvh), 40px)";
+const LATTICE = `url("data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40"><path d="M0 0H40V40H0Z" fill="#f2c230"/><path d="M0 0H40L0 40H40Z" fill="#d3262f"/><path d="M0 0 40 40M40 0 0 40" stroke="#211820" stroke-width="3"/></svg>')}")`;
+function BasraMarks({ count, cards = [], side, style }) {
+  const missing = count - cards.length; // a game saved before the cards were kept
+  const step = `min(${cardW(1.18)}, calc((${side === "bottom" ? "min(48vw, 230px)" : "min(50vw - 76px, 230px)"} - ${cardW(1.5)}) / ${Math.max(1, count - 1)}))`;
+  return (
+    <div aria-hidden="true" className="absolute flex pointer-events-none" style={{ "--w": BASRA_W, flexDirection: side === "bottom" ? "row-reverse" : "row", ...style }}>
+      <AnimatePresence>
+        {Array.from({ length: count }, (_, i) => {
+          const card = cards[i - missing];
+          const corner = card && <span className="flex items-center" style={{ gap: cardW(0.04), fontFamily: NUMBERS, fontWeight: 800, fontSize: cardW(0.36), lineHeight: 0.8, color: suitColor(card.suit) }}>{card.rank}<Suit suit={card.suit} size={cardW(0.24)} /></span>;
+          return (
+            <motion.div key={i} className="relative shrink-0" style={{ width: cardW(1.5), height: cardW(1.5), [side === "bottom" ? "marginLeft" : "marginRight"]: i ? `calc(${step} - ${cardW(1.5)})` : 0 }}
+              initial={{ opacity: 0, scale: 1.8, y: side === "bottom" ? -50 : 50 }} animate={{ opacity: 1, scale: 1, y: 0, rotate: [-4, 3, -2, 5][i % 4], transition: { delay: 0.5, type: "spring", stiffness: 240, damping: 20 } }}
+              exit={{ opacity: 0, transition: { duration: 0.15 } }}>
+              <div dir="ltr" className="absolute flex flex-col justify-between" style={{ left: cardW(0.25), top: 0, width: "var(--w)", height: cardW(1.5), padding: cardW(0.05), borderRadius: cardW(0.11), background: C.linen, boxShadow: "0 0 0 1px rgba(60,30,10,.4), 0 2px 5px rgba(0,0,0,.4)" }}>
+                {corner}<span className="self-end" style={{ transform: "rotate(180deg)" }}>{corner}</span>
+              </div>
+              <div className="absolute" style={{ left: 0, top: cardW(0.33), width: cardW(1.5), height: cardW(0.84), padding: cardW(0.07), borderRadius: cardW(0.11), background: C.linen, boxShadow: "0 0 0 1px rgba(60,30,10,.45), 0 2px 5px rgba(0,0,0,.45)" }}>
+                <div className="w-full h-full" style={{ borderRadius: cardW(0.05), backgroundImage: LATTICE, backgroundSize: `${cardW(0.34)} ${cardW(0.35)}` }} />
+              </div>
+            </motion.div>
+          );
+        })}
+      </AnimatePresence>
+    </div>
+  );
+}
+
 // ─── Player panel: score, progress to 52, turn and clock ───────────────────────
 function PlayerPanel({ label, score, captured, opponentCards, basras, streak, active, status, timeLeft, showTime }) {
   const aces = captured.filter(isAce).length, jacks = captured.filter(isJack).length;
@@ -780,7 +810,7 @@ function InfoModal({ onClose }) {
           <section>
             <h3 className="text-[#e3ad4a] font-bold text-sm mb-1.5 flex items-center gap-1.5">בסרה</h3>
             <p className="text-white/85 text-sm leading-relaxed">
-              אם לכדת את <span className="text-white font-semibold">כל הקלפים על השולחן</span> בבת אחת — זה <span className="text-[#e3ad4a] font-semibold">בסרה</span>! מקבלים ‎+10 נקודות מיד. מלכה ומלך לא מנקים את השולחן, אבל אם יש על השולחן רק מלכה ולקחת אותה עם מלכה, או רק מלך ולקחת אותו עם מלך — זו בסרה. ג'וקר אף פעם לא עושה בסרה. שתי בסרות ברצף מדליקות אש על המסך.
+              אם לכדת את <span className="text-white font-semibold">כל הקלפים על השולחן</span> בבת אחת — זה <span className="text-[#e3ad4a] font-semibold">בסרה</span>! מקבלים ‎+10 נקודות מיד. מלכה ומלך לא מנקים את השולחן, אבל אם יש על השולחן רק מלכה ולקחת אותה עם מלכה, או רק מלך ולקחת אותו עם מלך — זו בסרה. ג'וקר אף פעם לא עושה בסרה. שתי בסרות ברצף מדליקות אש על המסך. כל בסרה מסומנת על השולחן, בצד של מי שעשה אותה, בקלף הפוך שמונח לרוחב.
             </p>
           </section>
 
@@ -1548,6 +1578,7 @@ function Game() {
   const previewCards = hoverCard && !play ? bestCapture(hoverCard, game.tableCards) : null;
   const preview = previewCards ? new Set(previewCards.map(c => c.id)) : null;
   const p1Panel = { score: game.playerScore + bonusPoints(game.playerCaptured), captured: game.playerCaptured, opponentCards: game.cpuCaptured.length, basras: game.playerBasras, streak: game.playerStreak };
+  const p1Marks = { count: game.playerBasras, cards: game.playerBasraCards }, p2Marks = { count: game.cpuBasras, cards: game.cpuBasraCards };
   const p2Panel = { score: game.cpuScore + bonusPoints(game.cpuCaptured), captured: game.cpuCaptured, opponentCards: game.playerCaptured.length, basras: game.cpuBasras, streak: game.cpuStreak };
 
   return (
@@ -1707,6 +1738,8 @@ function Game() {
         {/* One cup of buna on each player's side */}
         <BunaCup style={{ top: "clamp(-22px, -2.500dvh, -12px)", left: "calc(50% - min(116vw, 66dvh) * .33)" }} />
         <BunaCup delay={0.6} style={{ bottom: 2, right: "calc(50% - min(116vw, 66dvh) * .33)" }} />
+        <BasraMarks key={`top-${bottomIsP1}`} side="top" {...(bottomIsP1 ? p2Marks : p1Marks)} style={{ top: "clamp(-22px, -2.5dvh, -12px)", right: "max(10px, calc(50% - min(116vw, 66dvh) * .42))" }} />
+        <BasraMarks key={`bottom-${bottomIsP1}`} side="bottom" {...(bottomIsP1 ? p1Marks : p2Marks)} style={{ bottom: 4, left: `max(${isOnline ? 68 : 10}px, calc(50% - min(116vw, 66dvh) * .42))` }} />
         <motion.div animate={{ opacity: play || basraPopup.show ? 0.12 : 1 }} transition={{ duration: 0.15 }}
           role="group" aria-label="הקלפים על השולחן" className="relative flex flex-wrap gap-1.5 sm:gap-2.5 justify-center items-center" style={{ maxWidth: 560 }}>
           {game.tableCards.length === 0 && !play && <div className="text-sm font-bold" style={{ color: "rgba(251,245,230,.75)" }}>השולחן ריק</div>}

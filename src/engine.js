@@ -208,6 +208,7 @@ export function initGame(mode) {
     playerCaptured: [], cpuCaptured: [],
     playerScore: 0, cpuScore: 0,
     playerBasras: 0, cpuBasras: 0,
+    playerBasraCards: [], cpuBasraCards: [], // the card that made each one, shown on the table
     playerTotals: EMPTY_TOTALS, cpuTotals: EMPTY_TOTALS,
     playerStreak: 0, cpuStreak: 0,
     lastCaptor: null,
@@ -288,6 +289,7 @@ export function applyMove(prev, cardId, isPlayer) {
       g.lastCaptor = "player";
       if (didBasra) {
         g.playerScore += 10; g.playerBasras++;
+        g.playerBasraCards = [...(g.playerBasraCards ?? []), card];
         g.playerStreak = prev.playerStreak + 1; g.cpuStreak = 0;
       }
     }
@@ -299,6 +301,7 @@ export function applyMove(prev, cardId, isPlayer) {
       g.lastCaptor = "cpu";
       if (didBasra) {
         g.cpuScore += 10; g.cpuBasras++;
+        g.cpuBasraCards = [...(g.cpuBasraCards ?? []), card];
         g.cpuStreak = prev.cpuStreak + 1; g.playerStreak = 0;
       }
     }
@@ -404,6 +407,7 @@ export function viewFor(g, side) {
     playerCaptured: g[`${me}Captured`], cpuCaptured: g[`${op}Captured`],
     playerScore: g[`${me}Score`], cpuScore: g[`${op}Score`],
     playerBasras: g[`${me}Basras`], cpuBasras: g[`${op}Basras`],
+    playerBasraCards: g[`${me}BasraCards`], cpuBasraCards: g[`${op}BasraCards`],
     playerTotals: g[`${me}Totals`], cpuTotals: g[`${op}Totals`],
     playerStreak: g[`${me}Streak`], cpuStreak: g[`${op}Streak`],
     phase: !mine ? PHASE.GAME_END : mine === me ? PHASE.PLAYER_TURN : PHASE.CPU_TURN,
