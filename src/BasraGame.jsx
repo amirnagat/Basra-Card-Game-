@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback, useRef, useSyncExternalStore } from "
 import { isNative, vibrate, shareInvite } from "./native.js";
 import kingUrl from "./assets/king.svg";
 import queenUrl from "./assets/queen.svg";
+import jackUrl from "./assets/jack.svg";
 import basraWordUrl from "./assets/basra-word.mp3";
 import { motion, AnimatePresence, MotionConfig, useReducedMotion } from "framer-motion";
 import "@fontsource/suez-one";
@@ -232,32 +233,12 @@ function Suit({ suit, size, style }) {
 }
 
 // Court portraits, after the large-eyed figures of Ethiopian painting
-// The king is drawn as a kes, holding the ceremonial umbrella of the Sigd holiday. The queen has braided hair and a netela shawl
-const COURT = { K: kingUrl, Q: queenUrl };
+// The king is drawn as a kes, holding the ceremonial umbrella of the Sigd holiday. The queen has braided hair and a netela shawl,
+// and the jack plays the krar, an Ethiopian lyre
+const COURT = { K: kingUrl, Q: queenUrl, J: jackUrl };
 Object.values(COURT).forEach(url => { new Image().src = url; }); // ready before the first one is dealt
-function Portrait({ rank, suit }) {
-  if (COURT[rank]) return <img src={COURT[rank]} alt="" draggable={false} className="absolute inset-0 w-full h-full pointer-events-none" />;
-  const main = suitColor(suit), skin = "#94582f", gold = C.straw;
-  return (
-    <svg aria-hidden="true" viewBox="0 0 64 62" className="absolute bottom-0 left-0 pointer-events-none" style={{ width: "86%" }}>
-      {rank === "J" && <><path d="M53 4V62" stroke={C.ink} strokeWidth="2" /><path d="M53 0 57 9 53 13 49 9Z" fill={gold} stroke={C.ink} strokeWidth=".8" /></>}
-      <path d="M9 62C10 48 20 44 32 44S54 48 55 62Z" fill={main} />
-      <path d="M26 44 32 57 38 44Z" fill={gold} />
-      <path d="M14 62 18 54 22 62 26 54 30 62 34 54 38 62 42 54 46 62 50 54 53 62Z" fill={gold} opacity=".9" />
-      <path d="M27 36H37V46Q32 51 27 46Z" fill="#7d4826" />
-      {rank === "J" && <path d="M19 24C17 9 47 9 45 24V28H19Z" fill={C.ink} />}
-      <ellipse cx="32" cy="27" rx="12" ry="15" fill={skin} />
-      {[26.5, 37.5].map(x => <g key={x}>
-        <path d={`M${x - 4.6} 25.500Q${x} 20.800 ${x + 4.600} 25.500Q${x} 29.300 ${x - 4.600} 25.500Z`} fill="#fff" stroke={C.ink} strokeWidth=".9" />
-        <circle cx={x} cy="25.300" r="1.900" fill={C.ink} />
-        <path d={`M${x - 4.800} 21.300Q${x} 17.800 ${x + 4.800} 21.300`} fill="none" stroke={C.ink} strokeWidth="1.200" />
-      </g>)}
-      <path d="M32 24.500V31.500H34" fill="none" stroke={C.ink} strokeWidth="1" />
-      <path d="M28.500 36.300Q32 38.800 35.500 36.300" fill="none" stroke="#5c1c18" strokeWidth="1.700" strokeLinecap="round" />
-      {rank === "J" && <><path d="M19.500 17.500H44.500" stroke={gold} strokeWidth="3.600" /><path d="M19.500 17.500H44.500" stroke={main} strokeWidth="1.200" />
-        <circle cx="14" cy="52" r="11" fill={gold} stroke={C.ink} strokeWidth="1.400" /><circle cx="14" cy="52" r="6.500" fill={main} /><circle cx="14" cy="52" r="2.400" fill={gold} /></>}
-    </svg>
-  );
+function Portrait({ rank }) {
+  return <img src={COURT[rank]} alt="" draggable={false} className="absolute inset-0 w-full h-full pointer-events-none" />;
 }
 
 // Card widths fit both the screen's width and height; everything inside scales with the card
@@ -289,7 +270,7 @@ function CardFace({ card, size = "table", selected, onClick, highlight }) {
           : "0 0 0 1px rgba(60,30,10,.35), 0 4px 10px rgba(0,0,0,.42)",
         transition: "box-shadow .15s",
       }}>
-      {isCourt ? <Portrait rank={card.rank} suit={card.suit} />
+      {isCourt ? <Portrait rank={card.rank} />
         : <Suit suit={card.suit} size={cardW(0.56)} style={{ position: "absolute", left: cardW(0.09), bottom: cardW(0.09) }} />}
       <div className="absolute flex flex-col items-center" style={{ top: cardW(0.05), right: cardW(0.07) }}>
         <span style={{ fontFamily: NUMBERS, fontWeight: 800, fontSize: cardW(0.46), lineHeight: 0.9, color: suitColor(card.suit), letterSpacing: card.rank === "10" ? "-0.06em" : 0,
