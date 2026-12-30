@@ -291,7 +291,6 @@ function CardBack({ size = "hand" }) {
 
 // One marker for each basra, on its player's side of the table: the card that made it, with a card turned over across it
 const BASRA_W = "clamp(25px, min(8vw, 4.6dvh), 40px)";
-const LATTICE = `url("data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40"><path d="M0 0H40V40H0Z" fill="#f2c230"/><path d="M0 0H40L0 40H40Z" fill="#d3262f"/><path d="M0 0 40 40M40 0 0 40" stroke="#211820" stroke-width="3"/></svg>')}")`;
 function BasraMarks({ count, cards = [], side, style }) {
   const missing = count - cards.length; // a game saved before the cards were kept
   const step = `min(${cardW(1.18)}, calc((${side === "bottom" ? "min(48vw, 230px)" : "min(50vw - 76px, 230px)"} - ${cardW(1.5)}) / ${Math.max(1, count - 1)}))`;
@@ -300,16 +299,16 @@ function BasraMarks({ count, cards = [], side, style }) {
       <AnimatePresence>
         {Array.from({ length: count }, (_, i) => {
           const card = cards[i - missing];
-          const corner = card && <span className="flex items-center" style={{ gap: cardW(0.04), fontFamily: NUMBERS, fontWeight: 800, fontSize: cardW(0.36), lineHeight: 0.8, color: suitColor(card.suit) }}>{card.rank}<Suit suit={card.suit} size={cardW(0.24)} /></span>;
+          const corner = card && <span className="flex items-center" style={{ gap: cardW(0.04), fontFamily: NUMBERS, fontWeight: 800, fontSize: cardW(0.42), lineHeight: 0.75, color: suitColor(card.suit) }}>{card.rank}<Suit suit={card.suit} size={cardW(0.28)} /></span>;
           return (
-            <motion.div key={i} className="relative shrink-0" style={{ width: cardW(1.5), height: cardW(1.5), [side === "bottom" ? "marginLeft" : "marginRight"]: i ? `calc(${step} - ${cardW(1.5)})` : 0 }}
+            <motion.div key={i} data-basra={card?.id} className="relative shrink-0" style={{ width: cardW(1.5), height: cardW(1.5), [side === "bottom" ? "marginLeft" : "marginRight"]: i ? `calc(${step} - ${cardW(1.5)})` : 0 }}
               initial={{ opacity: 0, scale: 1.8, y: side === "bottom" ? -50 : 50 }} animate={{ opacity: 1, scale: 1, y: 0, rotate: [-4, 3, -2, 5][i % 4], transition: { delay: 0.5, type: "spring", stiffness: 240, damping: 20 } }}
               exit={{ opacity: 0, transition: { duration: 0.15 } }}>
               <div dir="ltr" className="absolute flex flex-col justify-between" style={{ left: cardW(0.25), top: 0, width: "var(--w)", height: cardW(1.5), padding: cardW(0.05), borderRadius: cardW(0.11), background: C.linen, boxShadow: "0 0 0 1px rgba(60,30,10,.4), 0 2px 5px rgba(0,0,0,.4)" }}>
                 {corner}<span className="self-end" style={{ transform: "rotate(180deg)" }}>{corner}</span>
               </div>
-              <div className="absolute" style={{ left: 0, top: cardW(0.33), width: cardW(1.5), height: cardW(0.84), padding: cardW(0.07), borderRadius: cardW(0.11), background: C.linen, boxShadow: "0 0 0 1px rgba(60,30,10,.45), 0 2px 5px rgba(0,0,0,.45)" }}>
-                <div className="w-full h-full" style={{ borderRadius: cardW(0.05), backgroundImage: LATTICE, backgroundSize: `${cardW(0.34)} ${cardW(0.35)}` }} />
+              <div className="absolute" style={{ left: 0, top: cardW(0.38), width: cardW(1.5), height: cardW(0.74), padding: cardW(0.07), borderRadius: cardW(0.11), background: C.linen, boxShadow: "0 0 0 1px rgba(60,30,10,.45), 0 2px 5px rgba(0,0,0,.45)" }}>
+                <div className="w-full h-full" style={{ borderRadius: cardW(0.05), backgroundImage: TIBEB, backgroundSize: `${cardW(0.43)} ${cardW(0.215)}` }} />
               </div>
             </motion.div>
           );
