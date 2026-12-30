@@ -3,7 +3,7 @@ name: iPhone app
 on:
   workflow_dispatch:
   push:
-    branches: [ios-app]
+    branches: [ios-build] # only when a build is wanted: Mac minutes are limited in a private repository
 permissions:
   contents: write
 concurrency:
