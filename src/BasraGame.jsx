@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback, useRef, useSyncExternalStore } from "react";
-import { isNative, vibrate, shareInvite } from "./native.js";
+import { isNative, vibrate, shareInvite, onBack } from "./native.js";
 import kingUrl from "./assets/king.svg";
 import queenUrl from "./assets/queen.svg";
 import jackUrl from "./assets/jack.svg";
@@ -367,6 +367,7 @@ function ReactionRow({ onReact, disabled, className = "", style }) {
 
 function ReactionPicker({ onReact, disabled }) {
   const [open, setOpen] = useState(false);
+  useBack(open, () => setOpen(false));
   return (
     <>
       {open && <div className="fixed inset-0 z-30" onClick={() => setOpen(false)} />}
@@ -680,9 +681,17 @@ function CountdownRing({ timeLeft, total = 30 }) {
   );
 }
 
+// What the phone's back button does while `active`. The last one to become active wins
+function useBack(active, handler) {
+  const latest = useRef(handler);
+  latest.current = handler;
+  useEffect(() => active ? onBack(() => latest.current()) : undefined, [active]);
+}
+
 // Keyboard and screen readers: moves focus into a dialog, keeps Tab inside, closes on Escape, then gives focus back
 function useDialog(label, onClose) {
   const ref = useRef(null);
+  useBack(!!onClose, onClose);
   useEffect(() => {
     const before = document.activeElement;
     ref.current?.focus({ preventScroll: true });
@@ -1531,6 +1540,14 @@ function Game() {
     if (isOnline) return leaveRoom();
     setScreen("menu"); setGame(null); setMode(null);
   };
+
+  useBack(screen !== "menu", () => {
+    if (screen === "code") setScreen("menu");
+    else if (screen === "lobby") leaveRoom();
+    else if (game?.phase === PHASE.GAME_END) goMenuDirect();
+    else goMenu();
+  });
+  useBack(menuOpen, () => setMenuOpen(false));
 
   if (screen === "menu") {
     const saved = onlineReady ? savedRoom() : null, unfinished = loadGame();

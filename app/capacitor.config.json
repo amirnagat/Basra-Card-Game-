@@ -3,5 +3,15 @@
   "appName": "בסרה",
   "webDir": "../dist",
   "backgroundColor": "#1a080c",
-  "plugins": { "SystemBars": { "style": "DARK" } }
+  "plugins": {
+    "SystemBars": {
+      "style": "DARK"
+    }
+  },
+  "ios": {
+    "includePlugins": [
+      "@capacitor/haptics",
+      "@capacitor/share"
+    ]
+  }
 }

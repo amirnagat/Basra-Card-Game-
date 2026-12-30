@@ -11,6 +11,19 @@ if (isNative) {
 const haptics = isNative ? import("@capacitor/haptics").catch(() => null) : null;
 const share = isNative ? import("@capacitor/share").catch(() => null) : null;
 
+// Android's back button or gesture: closes the topmost open thing. With nothing open, the app goes to the background
+const backStack = [];
+export function onBack(handler) {
+  backStack.push(handler);
+  return () => { backStack.splice(backStack.lastIndexOf(handler), 1); };
+}
+if (isNative && window.Capacitor.getPlatform() === "android") {
+  import("@capacitor/app").then(({ App }) => App.addListener("backButton", () => {
+    const close = backStack[backStack.length - 1];
+    close ? close() : App.minimizeApp();
+  })).catch(() => {});
+}
+
 // kind: "play" | "capture" | "basra" | "theirBasra"
 const WEB_PATTERNS = { play: 12, capture: 25, basra: [35, 50, 35, 50, 120], theirBasra: 60 };
 export async function vibrate(kind) {

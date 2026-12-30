@@ -14,3 +14,8 @@ dist/
 .dev.vars
 licenses.html
 app/ios/App/App/public/
+*.jks
+*.keystore
+*.p8
+*.p12
+*.mobileprovision

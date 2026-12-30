@@ -12,8 +12,8 @@
     { "name": "GUESS_LIMIT", "namespace_id": "5203", "simple": { "limit": 10, "period": 60 } }
   ],
   "vars": {
-    // the website, and the iPhone app
-    "ALLOWED_ORIGINS": "https://basra-card-game-orpin.vercel.app,capacitor://localhost",
+    // the website, the iPhone app and the Android app
+    "ALLOWED_ORIGINS": "https://basra-card-game-orpin.vercel.app,capacitor://localhost,https://localhost",
     "TURN_SECONDS": "30",
     "AWAY_SECONDS": "120",
     "SHORT_CODE_SECONDS": "600"
