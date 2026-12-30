@@ -22,6 +22,11 @@ adb shell input keyevent KEYCODE_BACK; sleep 8; adb exec-out screencap -p > "$OU
 # the real, minified build
 adb uninstall $ID; adb install "$RUNNER_TEMP/r.apk"; adb shell am start -W -n $ID/.MainActivity; sleep 8
 adb exec-out screencap -p > "$OUT/release.png"
+at() { adb shell input tap $((W*$1/1000)) $((SH*$2/1000)); }
+at 500 713; sleep 30; adb exec-out screencap -p > "$OUT/play1.png"
+at 500 905; sleep 25; adb exec-out screencap -p > "$OUT/play2.png" # the middle card in the hand, then the computer's turn
+adb shell input keyevent KEYCODE_BACK; sleep 8; adb exec-out screencap -p > "$OUT/play-back.png"
+adb shell am force-stop $ID; adb shell am start -W -n $ID/.MainActivity; sleep 15; adb exec-out screencap -p > "$OUT/reopened.png" # the game was saved
 adb shell input keyevent KEYCODE_BACK; sleep 3; adb shell dumpsys activity activities | grep -m1 topResumedActivity > "$OUT/after-back.txt"
 adb exec-out screencap -p > "$OUT/after-back.png"
 grep -E "FATAL EXCEPTION|AndroidRuntime" -A12 "$OUT/full.log" | head -60 > "$OUT/crashes.txt"
