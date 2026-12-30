@@ -4,7 +4,7 @@ let decks=[],wins={player:0,cpu:0},moves=0,peekDeals=0,maxTable=0,ties=0;
 const freeze=g=>{Object.freeze(g.deck);Object.freeze(g.playerHand);Object.freeze(g.cpuHand);Object.freeze(g.tableCards);return Object.freeze(g)};
 for(let n=0;n<5000;n++){let g=freeze(G.initGame(MODE.VS_CPU)),d=1,guard=0;
  while(g.phase!==PHASE.GAME_END&&guard++<3000){const P=g.phase===PHASE.PLAYER_TURN;const h=P?g.playerHand:g.cpuHand;if(!h.length){B('stuck: empty hand on turn');break}
-  const c=P?(n%2?h[Math.floor(Math.random()*h.length)]:G.cpuMove({...g,cpuHand:g.playerHand,playerHand:g.cpuHand},'normal')):G.cpuMove({...g,playerHand:new Proxy(g.playerHand,{get(t,k){if(k!=='length')B('computer looked at the opponent hand',String(k));return t[k]}})},G.LEVELS[n%3]);
+  const c=P?(n%2?h[Math.floor(Math.random()*h.length)]:G.cpuMove({...g,cpuHand:g.playerHand,playerHand:g.cpuHand})):G.cpuMove({...g,playerHand:new Proxy(g.playerHand,{get(t,k){if(k!=='length')B('computer looked at the opponent hand',String(k));return t[k]}})});
   if(!h.includes(c))B('cpu chose foreign card');
   let q;try{q=G.applyMove(g,c.id,P)}catch(e){B('throw '+e.message);break}
   moves++;maxTable=Math.max(maxTable,q.tableCards.length);

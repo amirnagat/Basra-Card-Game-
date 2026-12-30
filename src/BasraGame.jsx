@@ -9,7 +9,7 @@ import "@fontsource-variable/assistant";
 import { RefreshCw, Info, X, Flame, Eye, Users, ChevronLeft, Menu, SmilePlus, Timer, Volume2, VolumeX, Sparkles } from "lucide-react";
 import {
   isJack, is7Diamonds, is2Spades, is10Diamonds, isAce, WIN_SCORE, PHASE, MODE, REACTIONS, randomInt,
-  bestCapture, canCapture, cpuMove, LEVELS, bonusPoints, matchWinner, initGame, applyMove,
+  bestCapture, canCapture, cpuMove, bonusPoints, matchWinner, initGame, applyMove,
 } from "./engine.js";
 import { onlineReady, savedRoom, forgetRoom, invitedCode, inviteLink, createRoom, findRoom, connectRoom } from "./online.js";
 
@@ -1025,7 +1025,6 @@ function PassDeviceScreen({ toPlayer, onReveal }) {
 // ─── Mode Selector Screen ──────────────────────────────────────────────────────
 function ModeSelector({ onSelect, saved, onContinue, onDiscard, onFriend, onCode, onResume, creating }) {
   const [showInfo, setShowInfo] = useState(false);
-  const [level, setLevel] = useState(loadLevel);
   const fan = [{ rank: "J", suit: "♣" }, { rank: "Q", suit: "♥" }, { rank: "K", suit: "♠" }, { rank: "7", suit: "♦" }];
   return (
     <div dir="rtl" lang="he" className="relative h-dvh flex flex-col items-center overflow-x-hidden overflow-y-auto"
@@ -1053,28 +1052,14 @@ function ModeSelector({ onSelect, saved, onContinue, onDiscard, onFriend, onCode
       </div>
 
       <div className="relative z-10 w-full max-w-sm px-6 flex flex-col items-center gap-2.5 shrink-0" style={{ paddingBottom: "max(16px, env(safe-area-inset-bottom))" }}>
-        <motion.button onClick={() => saved ? onContinue() : onSelect(MODE.VS_CPU, level)} whileTap={{ scale: 0.97, y: 3 }}
+        <motion.button onClick={() => saved ? onContinue() : onSelect(MODE.VS_CPU)} whileTap={{ scale: 0.97, y: 3 }}
           className="w-full py-3.5 text-xl" style={{ fontFamily: DISPLAY, background: C.straw, color: C.night, borderRadius: 14, boxShadow: `0 5px 0 ${C.strawDark}, 0 12px 24px rgba(0,0,0,.4)` }}>
           {saved ? "להמשיך את המשחק" : "שחק נגד המחשב"}
         </motion.button>
-        {saved ? (
+        {saved && (
           <div className="flex flex-wrap items-center justify-between gap-x-4 w-full mt-1.5 text-base" style={{ color: "rgba(251,245,230,.85)" }}>
             <span>אתה {totalOf(saved.playerScore, saved.playerCaptured)}, המחשב {totalOf(saved.cpuScore, saved.cpuCaptured)}</span>
             <button onClick={onDiscard} className="py-1.5 font-bold underline underline-offset-4" style={{ color: C.straw }}>משחק חדש</button>
-          </div>
-        ) : (
-          <div role="radiogroup" aria-label="רמת קושי" className="flex w-full mt-1.5 p-1" style={{ borderRadius: 12, background: "rgba(0,0,0,.3)" }}
-            onKeyDown={(e) => {
-              const step = { ArrowLeft: 1, ArrowDown: 1, ArrowRight: -1, ArrowUp: -1 }[e.key];
-              if (!step) return;
-              e.preventDefault();
-              const next = LEVELS[(LEVELS.indexOf(level) + step + LEVELS.length) % LEVELS.length];
-              setLevel(next); saveLevel(next); e.currentTarget.children[LEVELS.indexOf(next)].focus();
-            }}>
-            {LEVELS.map(l => (
-              <button key={l} role="radio" aria-checked={l === level} tabIndex={l === level ? 0 : -1} onClick={() => { setLevel(l); saveLevel(l); }}
-                className="flex-1 py-2 text-base font-bold" style={{ borderRadius: 9, background: l === level ? C.linen : "transparent", color: l === level ? C.ink : "rgba(251,245,230,.85)" }}>{LEVEL_NAMES[l]}</button>
-            ))}
           </div>
         )}
         <div className="flex flex-wrap gap-2.5 w-full mt-1.5">
@@ -1102,10 +1087,8 @@ function ModeSelector({ onSelect, saved, onContinue, onDiscard, onFriend, onCode
   );
 }
 
-// ─── Game against the computer: level, and an unfinished game kept on this device ──
-const LEVEL_NAMES = { easy: "קל", normal: "רגיל", hard: "קשה" };
-const loadLevel = () => { try { const l = localStorage.getItem("basra-level"); return LEVELS.includes(l) ? l : "normal"; } catch { return "normal"; } };
-const saveLevel = (level) => { try { localStorage.setItem("basra-level", level); } catch { /* private mode */ } };
+// ─── Game against the computer: an unfinished game kept on this device ──
+try { localStorage.removeItem("basra-level"); } catch { /* private mode */ } // left by versions that had difficulty levels
 const clearSavedGame = () => { try { localStorage.removeItem("basra-game"); } catch { /* private mode */ } };
 function saveGame(g) {
   const { _pendingFX, ...rest } = g; // effects are not replayed when the game is opened again
@@ -1333,7 +1316,7 @@ function Game() {
   useEffect(() => {
     if (!game || isOnline || paused || game.phase !== PHASE.CPU_TURN) return;
     cpuTimer.current = setTimeout(() => {
-      playCardMove(cpuMove(game, game.level), false);
+      playCardMove(cpuMove(game), false);
     }, 1700);
     return () => clearTimeout(cpuTimer.current);
   }, [game?.phase, game?.cpuHand, game?.tableCards, paused, isOnline, playCardMove]);
@@ -1431,9 +1414,9 @@ function Game() {
     });
   };
 
-  const startGame = (selectedMode, level = "normal", saved = null) => {
+  const startGame = (selectedMode, saved = null) => {
     setMode(selectedMode);
-    setGame(saved ?? { ...initGame(selectedMode), level });
+    setGame(saved ?? initGame(selectedMode));
     setScreen("game");
     setCardsRevealed(true);
     setToasts([]);
@@ -1446,7 +1429,7 @@ function Game() {
 
   const restart = () => {
     clearTimeout(cpuTimer.current); clearInterval(countdownRef.current);
-    setGame({ ...initGame(mode), level: game?.level ?? "normal" });
+    setGame(initGame(mode));
     setCardsRevealed(true);
     setToasts([]); setGoldFlash(false); setFireActive(false); setCurrentStreak(0); setTimeLeft(30); timeLeftRef.current = 30;
     setScreenShake(false); setBasraPopup({ show: false, isPlayer: true, streak: 1 });
@@ -1541,7 +1524,7 @@ function Game() {
 
   if (screen === "menu") {
     const saved = onlineReady ? savedRoom() : null, unfinished = loadGame();
-    return <ModeSelector onSelect={startGame} saved={unfinished} onContinue={() => startGame(MODE.VS_CPU, unfinished.level, unfinished)} onDiscard={() => { clearSavedGame(); setMenuKey(k => k + 1); }} onFriend={playWithFriend} onCode={() => { audio(); setScreen("code"); }} creating={creating} onResume={saved ? () => { audio(); enterRoom(saved.code); } : null} />;
+    return <ModeSelector onSelect={startGame} saved={unfinished} onContinue={() => startGame(MODE.VS_CPU, unfinished)} onDiscard={() => { clearSavedGame(); setMenuKey(k => k + 1); }} onFriend={playWithFriend} onCode={() => { audio(); setScreen("code"); }} creating={creating} onResume={saved ? () => { audio(); enterRoom(saved.code); } : null} />;
   }
   if (screen === "code") return <CodeEntry onFound={enterRoom} onBack={() => setScreen("menu")} />;
   if (screen === "lobby") {
