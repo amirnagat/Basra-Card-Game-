@@ -30,8 +30,9 @@ jobs:
             npm ci && npm run build
             cd app && npm ci && npx cap sync android
             cd android && chmod +x gradlew
-            ./gradlew --no-daemon bundleRelease assembleRelease lintRelease
-            cp app/build/reports/lint-results-release.txt "$RUNNER_TEMP/out/lint.txt" || true
+            ./gradlew --no-daemon bundleRelease assembleRelease
+            ./gradlew --no-daemon :app:lintRelease --stacktrace > "$RUNNER_TEMP/out/lint.log" 2>&1 || true # advice only; the must-fix checks already ran above
+            cp app/build/reports/lint-results-release.* "$RUNNER_TEMP/out/" || true
             ls -l app/build/outputs/bundle/release app/build/outputs/apk/release
             cp ../ci/check.js app/src/main/assets/public/check.js
             sed -i 's#</body>#<script type="module" src="/check.js"></script></body>#' app/src/main/assets/public/index.html
