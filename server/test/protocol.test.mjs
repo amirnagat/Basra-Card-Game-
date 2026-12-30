@@ -26,13 +26,14 @@ const pair = async () => { const code = await create(); const a = await new P(co
 
 { // full matches
   for (let i = 0; i < 3; i++) {
-    const [, a, b] = await pair(); let leak = 0, moves = 0;
+    const [, a, b] = await pair(); let leak = 0, moves = 0; const played = new Set();
     while (a.s.status === "playing" && moves < 2000) {
       const p = a.mine ? a : b, q = p === a ? b : a, card = p.s.view.playerHand[0].id;
       // the opponent's hand must never appear in what the other side receives
-      const hidden = p.s.view.playerHand.map(c => c.id), seen = JSON.stringify(q.s.view);
+      const hidden = p.s.view.playerHand.map(c => c.id), { playerBasraCards: m1, cpuBasraCards: m2, ...rest } = q.s.view, seen = JSON.stringify(rest._pendingFX?.newDeck ? { ...rest, _pendingFX: { ...rest._pendingFX, card: null, captured: null } } : rest); // a new deck: the last play was from the old one
+      if ([...m1, ...m2].some(c => !played.has(c.id))) leak++; // basra markers from an earlier deck may repeat a card now in hand, but only ever show cards that were played
       if (hidden.some(id => seen.includes(`"${id}"`)) || seen.includes("cpuHand") || seen.includes('"deck"')) leak++;
-      const n = q.log.length; p.send({ t: "play", card }); while (q.log.length === n) await sleep(5); await sleep(135); moves++; // under the flood limit
+      played.add(card); const n = q.log.length; p.send({ t: "play", card }); while (q.log.length === n) await sleep(5); await sleep(135); moves++; // under the flood limit
     }
     await sleep(50);
     if (i === 0) {
