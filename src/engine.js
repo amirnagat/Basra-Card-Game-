@@ -111,66 +111,64 @@ export function bestCapture(card, table) {
   return sets.reduce((a, b) => b.length > a.length ? b : a, sets[0]);
 }
 
-export function cpuChooseCard(hand, tableCards, playerHand) {
-  // ── OFFENSE ────────────────────────────────────────────────────────────────
-  // Priority 1: CPU can make basra
-  for (const card of hand) {
-    if (!isSpecialClear(card)) {
-      const cap = bestCapture(card, tableCards);
-      if (cap && cap.length === tableCards.length && tableCards.length > 0) return { card, capture: cap };
-    }
-  }
-  // Priority 2: 7♦ koma
-  const sevenD = hand.find(is7Diamonds);
-  if (sevenD && tableCards.length > 0) {
-    const isFaceCard = (c) => ["J", "Q", "K"].includes(c.rank);
-    const tableHas7D = tableCards.some(is7Diamonds);
-    const allNumbers = tableCards.every(c => !isFaceCard(c)) && !tableHas7D;
-    const faceOnly = tableCards.length === 1 && isFaceCard(tableCards[0]);
-    const tableSum = tableCards.reduce((s, c) => s + cardValue(c), 0);
-    if (faceOnly || (allNumbers && tableSum <= 10)) return { card: sevenD, capture: tableCards };
-  }
-  // Priority 3: Jack clears 3+ cards
-  const jack = hand.find(isJack);
-  if (jack && tableCards.length >= 3) return { card: jack, capture: tableCards };
+// ─── The computer player ───────────────────────────────────────────────────────
+// It knows only what a person in its seat would know: its own hand, the table, the cards already
+// captured and how many cards the opponent holds. It never looks at the opponent's hand.
+export const LEVELS = ["easy", "normal", "hard"];
 
-  // ── DEFENSE ────────────────────────────────────────────────────────────────
-  // Check if player can make basra on next turn — if so, disrupt the table
-  if (playerHand && tableCards.length > 0) {
-    const playerCanBasra = playerHand.some(pc => {
-      if (isSpecialClear(pc)) return false;
-      const cap = bestCapture(pc, tableCards);
-      return cap && cap.length === tableCards.length;
-    });
-    if (playerCanBasra) {
-      // Try to add a card to the table to break the basra opportunity
-      // Prefer lowest-value non-capturing card
-      const disruptors = hand
-        .filter(c => !bestCapture(c, tableCards)) // cards that don't capture (would just add to table)
-        .sort((a, b) => cardValue(a) - cardValue(b));
-      if (disruptors.length > 0) return { card: disruptors[0], capture: null };
-      // Fallback: capture something (even partial) to change table state
-      let partialBest = null, partialCount = 0;
-      for (const card of hand) {
-        const cap = bestCapture(card, tableCards);
-        if (cap && cap.length < tableCards.length && cap.length > partialCount) {
-          partialCount = cap.length; partialBest = { card, capture: cap };
-        }
-      }
-      if (partialBest) return partialBest;
-    }
+const isFace = (c) => ["J", "Q", "K"].includes(c.rank);
+// Would playing this card on this table be a basra or a koma? (same conditions as applyMove)
+export function isBasraMove(card, table) {
+  if (!table.length || isJack(card)) return false;
+  if (is7Diamonds(card)) {
+    return (table.length === 1 && isFace(table[0])) ||
+      (table.every(c => !isFace(c) && !is7Diamonds(c)) && table.reduce((n, c) => n + cardValue(c), 0) <= 10);
   }
+  const cap = bestCapture(card, table);
+  return !!cap && cap.length === table.length && !table.every(isSpecialClear);
+}
 
-  // ── NORMAL PLAY ────────────────────────────────────────────────────────────
-  // Priority 4: capture most cards
-  let best = null, bestCount = 0;
+// Points a captured card is worth, plus its share of the 6 points for having most cards
+const worth = (c) => (isAce(c) || isJack(c) ? 1 : is2Spades(c) ? 2 : is10Diamonds(c) ? 3 : 0) + 0.25;
+const sumWorth = (cards) => cards.reduce((n, c) => n + worth(c), 0);
+
+// Chance that at least one of `threats` cards is among `held` cards drawn from `unseen`
+function chanceHeld(threats, unseen, held) {
+  let none = 1;
+  for (let i = 0; i < held; i++) none *= Math.max(0, unseen - threats - i) / Math.max(1, unseen - i);
+  return 1 - none;
+}
+
+export function cpuMove(g, level = "normal", random = Math.random) {
+  const hand = g.cpuHand, table = g.tableCards, held = g.playerHand.length;
+  if (level === "easy" && random() < 0.4) return hand[Math.floor(random() * hand.length)];
+
+  const known = new Set([...hand, ...table, ...g.playerCaptured, ...g.cpuCaptured].map(c => c.id));
+  const unseen = level === "hard" ? buildDeck().filter(c => !known.has(c.id)) : [];
+
+  let best = null, bestValue = -Infinity;
   for (const card of hand) {
-    const cap = bestCapture(card, tableCards);
-    if (cap && cap.length > bestCount) { bestCount = cap.length; best = { card, capture: cap }; }
+    const cap = bestCapture(card, table);
+    let value = 0, after;
+    if (cap) {
+      const taken = new Set(cap.map(c => c.id));
+      after = table.filter(c => !taken.has(c.id));
+      value = sumWorth(cap) + worth(card) + (isBasraMove(card, table) ? 10 : 0);
+      if (isSpecialClear(card) && table.length < 3 && value < 10) value -= is7Diamonds(card) ? 4 : 2; // worth keeping for later
+    } else {
+      after = [...table, card];
+      value = -worth(card) - cardValue(card) / 100; // gives the card away; otherwise the lowest first
+      if (isSpecialClear(card)) value -= is7Diamonds(card) ? 6 : 3;
+    }
+    if (level === "hard" && held > 0 && after.length) {
+      const threats = unseen.filter(c => isBasraMove(c, after)).length;
+      value -= 10 * chanceHeld(threats, unseen.length, held);
+      const takers = unseen.filter(c => bestCapture(c, after)).length;
+      value -= 0.5 * sumWorth(after) * chanceHeld(takers, unseen.length, held);
+    }
+    if (value > bestValue) { bestValue = value; best = card; }
   }
-  if (best) return best;
-  // Priority 5: protect high-value cards — play lowest first
-  return { card: [...hand].sort((a, b) => cardValue(a) - cardValue(b))[0], capture: null };
+  return best;
 }
 
 // ─── Scoring ───────────────────────────────────────────────────────────────────

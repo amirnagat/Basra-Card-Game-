@@ -4,7 +4,7 @@ let decks=[],wins={player:0,cpu:0},moves=0,peekDeals=0,maxTable=0,ties=0;
 const freeze=g=>{Object.freeze(g.deck);Object.freeze(g.playerHand);Object.freeze(g.cpuHand);Object.freeze(g.tableCards);return Object.freeze(g)};
 for(let n=0;n<5000;n++){let g=freeze(G.initGame(MODE.VS_CPU)),d=1,guard=0;
  while(g.phase!==PHASE.GAME_END&&guard++<3000){const P=g.phase===PHASE.PLAYER_TURN;const h=P?g.playerHand:g.cpuHand;if(!h.length){B('stuck: empty hand on turn');break}
-  const c=P?(n%2?h[Math.floor(Math.random()*h.length)]:G.cpuChooseCard(h,g.tableCards,null).card):G.cpuChooseCard(h,g.tableCards,g.playerHand).card;
+  const c=P?(n%2?h[Math.floor(Math.random()*h.length)]:G.cpuMove({...g,cpuHand:g.playerHand,playerHand:g.cpuHand},'normal')):G.cpuMove({...g,playerHand:new Proxy(g.playerHand,{get(t,k){if(k!=='length')B('computer looked at the opponent hand',String(k));return t[k]}})},G.LEVELS[n%3]);
   if(!h.includes(c))B('cpu chose foreign card');
   let q;try{q=G.applyMove(g,c.id,P)}catch(e){B('throw '+e.message);break}
   moves++;maxTable=Math.max(maxTable,q.tableCards.length);
@@ -12,6 +12,7 @@ for(let n=0;n<5000;n++){let g=freeze(G.initGame(MODE.VS_CPU)),d=1,guard=0;
   // independent basra/koma oracle
   const face=x=>['J','Q','K'].includes(x.rank); let exp=false;
   if(cap.length===t.length&&t.length){ if(G.isJack(c))exp=false; else if(G.is7Diamonds(c))exp=(t.length===1&&face(t[0]))||(t.every(x=>!face(x)&&!G.is7Diamonds(x))&&t.reduce((a,x)=>a+G.cardValue(x),0)<=10); else exp=!t.every(x=>G.isJack(x)||G.is7Diamonds(x)); }
+  if(fx.didBasra!==G.isBasraMove(c,t))B('isBasraMove differs from the rules',[c.id,t.map(x=>x.id)]);
   if(exp!==fx.didBasra)B('basra mismatch',[c.id,t.map(x=>x.id)]);
   const all=fx.newDeck||q.phase===PHASE.GAME_END?null:[...q.deck,...q.playerHand,...q.cpuHand,...q.tableCards,...q.playerCaptured,...q.cpuCaptured];
   if(all&&(all.length!==52||new Set(all.map(x=>x.id)).size!==52))B('cards lost/duplicated',all.length);
