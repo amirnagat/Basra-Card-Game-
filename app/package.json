@@ -1,0 +1,21 @@
+{
+  "name": "basra-ios",
+  "private": true,
+  "version": "1.0.0",
+  "description": "iPhone app around the web game in ../dist",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "sync": "cap sync ios"
+  },
+  "dependencies": {
+    "@capacitor/core": "^9.2.1",
+    "@capacitor/haptics": "^9.0.0",
+    "@capacitor/ios": "^9.2.1",
+    "@capacitor/share": "^9.0.3"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^9.2.1"
+  }
+}

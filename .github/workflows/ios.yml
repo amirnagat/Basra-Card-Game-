@@ -1,0 +1,58 @@
+# Builds the iPhone app and tries it in a simulator. Results and screenshots go to the ios-preview branch.
+name: iPhone app
+on:
+  workflow_dispatch:
+  push:
+    branches: [ios-app]
+permissions:
+  contents: write
+concurrency:
+  group: ios
+  cancel-in-progress: true
+jobs:
+  simulator:
+    runs-on: xcode-27
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Build
+        run: |
+          mkdir -p "$RUNNER_TEMP/out"
+          set -o pipefail
+          {
+            xcodebuild -version
+            npm ci && npm run build
+            cd app && npm ci && npx cap sync ios
+            cp ci/check.js ios/App/App/public/check.js
+            sed -i '' 's#</body>#<script type="module" src="/check.js"></script></body>#' ios/App/App/public/index.html
+            cd ios/App
+            xcodebuild -project App.xcodeproj -scheme App -configuration Debug -sdk iphonesimulator \
+              -destination 'generic/platform=iOS Simulator' -derivedDataPath "$RUNNER_TEMP/dd" CODE_SIGNING_ALLOWED=NO build
+          } 2>&1 | tee "$RUNNER_TEMP/out/build.log" | tail -40
+      - name: Try it in the simulator
+        run: |
+          OUT="$RUNNER_TEMP/out"
+          APP=$(find "$RUNNER_TEMP/dd/Build/Products" -maxdepth 2 -name App.app | head -1)
+          ID=$(xcrun simctl list devices available -j | python3 -c 'import json,sys; d=[x for r,l in json.load(sys.stdin)["devices"].items() if "iOS" in r for x in l if x["name"].startswith("iPhone")]; p=[x for x in d if "Pro Max" in x["name"]] or d; print(p[-1]["udid"]); print(p[-1]["name"], file=sys.stderr)' 2> "$OUT/device.txt")
+          xcrun simctl boot "$ID" && xcrun simctl bootstatus "$ID" -b
+          xcrun simctl status_bar "$ID" override --time 9:41 --batteryState charged --batteryLevel 100 --cellularBars 4 || true
+          xcrun simctl install "$ID" "$APP"
+          (xcrun simctl launch --console-pty "$ID" com.amirnagat.basra > "$OUT/app.log" 2>&1 &)
+          for s in home game invite; do
+            for i in $(seq 90); do grep -q "CHECK shot: $s" "$OUT/app.log" && break; sleep 1; done
+            sleep 2; xcrun simctl io "$ID" screenshot "$OUT/$s.png"
+          done
+          sleep 10; xcrun simctl io "$ID" screenshot "$OUT/support.png"
+          grep "CHECK" "$OUT/app.log" || (tail -60 "$OUT/app.log"; exit 1)
+      - name: Publish the results
+        if: always()
+        run: |
+          cd "$RUNNER_TEMP/out"
+          for f in *.png; do sips -Z 1400 "$f" >/dev/null || true; done
+          tail -c 200000 build.log > b && mv b build.log
+          git init -q -b ios-preview && git add -A
+          git -c user.name="github-actions" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -qm "iPhone app check for ${GITHUB_SHA::7}"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" ios-preview

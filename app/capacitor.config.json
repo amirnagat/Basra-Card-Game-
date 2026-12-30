@@ -1,0 +1,7 @@
+{
+  "appId": "com.amirnagat.basra",
+  "appName": "בסרה",
+  "webDir": "../dist",
+  "backgroundColor": "#1a080c",
+  "plugins": { "SystemBars": { "style": "DARK" } }
+}

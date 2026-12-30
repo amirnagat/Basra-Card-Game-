@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback, useRef, useSyncExternalStore } from "react";
+import { isNative, vibrate, shareInvite } from "./native.js";
 import basraWordUrl from "./assets/basra-word.mp3";
 import { motion, AnimatePresence, MotionConfig, useReducedMotion } from "framer-motion";
 import "@fontsource/suez-one";
@@ -1091,8 +1092,8 @@ function ModeSelector({ onSelect, saved, onContinue, onDiscard, onFriend, onCode
           <Info size={16} />חוקי המשחק
         </button>
         <p className="text-sm" style={{ color: "rgba(251,245,230,.7)" }}>נוצר ע"י <span className="font-bold" style={{ color: C.straw }}>אמיר נגט</span></p>
-        <nav aria-label="מידע משפטי" className="flex gap-4 text-sm -mt-1.5" style={{ color: "rgba(251,245,230,.7)" }}>
-          {[["privacy", "פרטיות"], ["terms", "תנאי שימוש"], ["accessibility", "נגישות"]].map(([to, text]) => <a key={to} href={`/${to}`} className="underline underline-offset-4 py-1">{text}</a>)}
+        <nav aria-label="מידע משפטי" className="flex flex-wrap justify-center gap-x-4 text-sm -mt-1.5" style={{ color: "rgba(251,245,230,.7)" }}>
+          {[["privacy", "פרטיות"], ["terms", "תנאי שימוש"], ["accessibility", "נגישות"], ["support", "תמיכה"]].map(([to, text]) => <a key={to} href={`/${to}.html`} className="underline underline-offset-4 py-1">{text}</a>)}
         </nav>
       </div>
       <TibebBand height={12} />
@@ -1122,7 +1123,7 @@ function loadGame() {
 const totalOf = (score, captured) => score + bonusPoints(captured);
 
 // Short vibration on phones that allow it. Off together with the other effects
-const buzz = (pattern) => { try { if (!calmChoice.on) navigator.vibrate?.(pattern); } catch { /* not supported */ } };
+const buzz = (kind) => { if (!calmChoice.on) vibrate(kind); };
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // GAME STATE INIT
@@ -1208,7 +1209,9 @@ function Lobby({ code, short, seated, invited, error, connected, onJoin, onBack 
         {!error && invited && <button onClick={onJoin} className="w-full py-3.5 text-xl" style={primary}>להצטרף למשחק</button>}
         {!error && !invited && !seated && <>
           <a href={`https://wa.me/?text=${encodeURIComponent(text)}`} target="_blank" rel="noopener noreferrer" className="w-full py-3.5 text-xl" style={primary}>לשלוח בוואטסאפ</a>
-          <button onClick={copy} className="w-full py-3 text-lg font-bold" style={{ borderRadius: 14, border: `1.5px solid ${C.straw}` }}>{copied ? "הקישור הועתק" : "להעתיק קישור"}</button>
+          {isNative
+            ? <button onClick={() => shareInvite("בואו לשחק איתי בסרה!", link)} className="w-full py-3 text-lg font-bold" style={{ borderRadius: 14, border: `1.5px solid ${C.straw}` }}>לשתף בדרך אחרת</button>
+            : <button onClick={copy} className="w-full py-3 text-lg font-bold" style={{ borderRadius: 14, border: `1.5px solid ${C.straw}` }}>{copied ? "הקישור הועתק" : "להעתיק קישור"}</button>}
           {short && <div className="w-full pt-1">
             <p className="text-base" style={{ color: "rgba(251,245,230,.85)" }}>או שהחבר ילחץ "יש לי קוד" ויקליד:</p>
             <p dir="ltr" aria-label={short.split("").join(" ")} style={{ fontFamily: NUMBERS, fontWeight: 800, fontSize: 40, lineHeight: 1.2, letterSpacing: ".08em", color: C.straw, userSelect: "text" }}>{short.slice(0, 3)} {short.slice(3)}</p>
@@ -1294,7 +1297,7 @@ function Game() {
   }, []);
 
   const triggerBasraFX = useCallback((streak, isPlayer, did7D = false, p2Lbl = "מחשב") => {
-    buzz(isPlayer ? [35, 50, 35, 50, 120] : 60);
+    buzz(isPlayer ? "basra" : "theirBasra");
     playBasraFanfare(audio(), streak);
     playBasraWord(audio(), isPlayer);
     setGoldFlash(true); setTimeout(() => setGoldFlash(false), 1050);
@@ -1347,7 +1350,7 @@ function Game() {
     const who = isPlayer ? (fx.p2Label === "שחקן 2" ? "שחקן 1" : "אתה") : fx.p2Label ?? "המחשב";
     if (fx.card) setNews(`${who === "מחשב" ? "המחשב" : who}: ${cardName(fx.card)}. ${didCapture ? `נלקחו ${fx.captured.map(cardName).join(", ")}.` : "הקלף נשאר על השולחן."}${didBasra ? (did7D ? " קומא!" : " בסרה!") : ""}`);
 
-    if (isPlayer && !didBasra) buzz(didCapture ? 25 : 12);
+    if (isPlayer && !didBasra) buzz(didCapture ? "capture" : "play");
 
     if (didCapture) {
       setPlay({ id: fx._id, card: fx.card, captured: fx.captured, isPlayer,

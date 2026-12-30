@@ -4,7 +4,7 @@
 * { box-sizing: border-box; }
 html { background: #1a080c; -webkit-text-size-adjust: 100%; }
 body { margin: 0; color: #fbf5e6; font: 18px/1.65 'Assistant Variable', 'Segoe UI', Tahoma, sans-serif; }
-main { max-width: 640px; margin: 0 auto; padding: 24px 24px max(56px, env(safe-area-inset-bottom)); }
+main { max-width: 640px; margin: 0 auto; padding: max(24px, env(safe-area-inset-top)) max(24px, env(safe-area-inset-right)) max(56px, env(safe-area-inset-bottom)) max(24px, env(safe-area-inset-left)); }
 h1, h2 { font-family: 'Suez One', 'Assistant Variable', serif; font-weight: 400; color: #e3ad4a; line-height: 1.2; }
 h1 { font-size: 40px; margin: 28px 0 4px; }
 h2 { font-size: 23px; margin: 36px 0 6px; }

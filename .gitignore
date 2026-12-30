@@ -13,3 +13,4 @@ dist/
 .wrangler/
 .dev.vars
 licenses.html
+app/ios/App/App/public/

@@ -22,7 +22,7 @@ writeFileSync("licenses.html", `<!DOCTYPE html>
 <html lang="he" dir="rtl">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="theme-color" content="#1a080c" />
     <meta name="description" content="רישיונות הקוד הפתוח של משחק הקלפים בסרה." />
     <title>רישיונות קוד פתוח | בסרה</title>
@@ -39,10 +39,11 @@ ${items}
 
       <nav aria-label="עמודים נוספים">
         <a href="/">חזרה למשחק</a>
-        <a href="/privacy">מדיניות פרטיות</a>
-        <a href="/terms">תנאי שימוש</a>
-        <a href="/accessibility">הצהרת נגישות</a>
-        <a href="/licenses" aria-current="page">רישיונות קוד פתוח</a>
+        <a href="/privacy.html">מדיניות פרטיות</a>
+        <a href="/terms.html">תנאי שימוש</a>
+        <a href="/accessibility.html">הצהרת נגישות</a>
+        <a href="/support.html">תמיכה</a>
+        <a href="/licenses.html" aria-current="page">רישיונות קוד פתוח</a>
       </nav>
     </main>
   </body>

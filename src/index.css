@@ -34,3 +34,10 @@ body {
   .game-screen { overflow: hidden auto; }
   .game-table { min-height: calc(240px + 17.5rem); } /* 520px with normal text, more with large text */
 }
+
+/* Installed app: stay clear of the notch and the home bar */
+.native #root {
+  background: #1a080c;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+}
+.native .h-dvh { height: calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom)); }

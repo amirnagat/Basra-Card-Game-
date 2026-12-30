@@ -1,4 +1,6 @@
 // Connection to an online room: joins, keeps alive, and reconnects by itself.
+import { isNative, SITE_URL } from "./native.js";
+
 export const SERVER_URL = (import.meta.env.VITE_SERVER_URL ?? "").replace(/\/$/, "");
 export const onlineReady = SERVER_URL !== "";
 
@@ -20,7 +22,7 @@ export const invitedCode = (() => {
   window.history.replaceState(null, "", window.location.pathname);
   return code;
 })();
-export const inviteLink = (code) => `${window.location.origin}${window.location.pathname}#${code}`;
+export const inviteLink = (code) => `${isNative ? `${SITE_URL}/` : `${window.location.origin}${window.location.pathname}`}#${code}`;
 
 export async function createRoom() {
   const res = await fetch(`${SERVER_URL}/rooms`, { method: "POST" });
