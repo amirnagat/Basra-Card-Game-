@@ -10,9 +10,15 @@ adb shell am start -W -n $ID/.MainActivity
 seen() { for _ in $(seq 90); do grep -q "CHECK $1" "$OUT/full.log" && return 0; sleep 1; done; echo "never saw: $1"; return 1; }
 for s in home game invite; do seen "shot: $s" && sleep 2; adb exec-out screencap -p > "$OUT/$s.png"; done
 for s in asks stays "closes rules"; do seen "back: $s" && sleep 1; adb shell input keyevent KEYCODE_BACK; done
-seen "back closes rules"; sleep 4
+seen "tap"; sleep 1
+# a real touch on the support link, then the back button
+read -r X Y H R <<< "$(grep "CHECK tap" "$OUT/full.log" | sed 's/.*CHECK tap: //')"
+read -r W SH <<< "$(adb shell wm size | tail -1 | sed 's/.*: //; s/x/ /')"
+NAV=$(adb shell dumpsys window | grep -m1 -oE 'type=statusBars[^}]*frame=\[0,0\]\[[0-9]+,[0-9]+\]' | grep -oE '[0-9]+\]$' | tr -d ']'); NAV=${NAV:-128}
+TY=$(python3 -c "print(round($NAV + $Y/1000*$H*$R))"); echo "tap $((X*W/1000)) $TY (status bar $NAV)" > "$OUT/tap.txt"
+adb shell input tap $((X*W/1000)) "$TY"; sleep 8
 adb exec-out screencap -p > "$OUT/support.png"
-adb shell input keyevent KEYCODE_BACK; sleep 5; adb exec-out screencap -p > "$OUT/back-home.png"
+adb shell input keyevent KEYCODE_BACK; sleep 8; adb exec-out screencap -p > "$OUT/back-home.png"
 # the real, minified build
 adb uninstall $ID; adb install "$RUNNER_TEMP/r.apk"; adb shell am start -W -n $ID/.MainActivity; sleep 8
 adb exec-out screencap -p > "$OUT/release.png"
