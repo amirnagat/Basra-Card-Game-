@@ -1,0 +1,6 @@
+package: name='com.amirnagat.basra' versionCode='1' versionName='1.0' platformBuildVersionName='17' platformBuildVersionCode='37' compileSdkVersion='37' compileSdkVersionCodename='17'
+targetSdkVersion:'37'
+uses-permission: name='android.permission.INTERNET'
+uses-permission: name='android.permission.VIBRATE'
+uses-permission: name='com.amirnagat.basra.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION'
+application-label:'בסרה'

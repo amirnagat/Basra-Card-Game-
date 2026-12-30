@@ -1,0 +1,39 @@
+12-30 15:22:49.850  2119  2119 I Capacitor/Console: File: https://localhost/check.js - Line 4 - Msg: CHECK native: true
+12-30 15:22:49.851  2119  2119 I Capacitor/Console: File: https://localhost/check.js - Line 4 - Msg: CHECK origin: https://localhost
+12-30 15:22:49.851  2119  2119 I Capacitor/Console: File: https://localhost/check.js - Line 4 - Msg: CHECK insets: ["0px","0px",839,0,839]
+12-30 15:22:49.851  2119  2119 I Capacitor/Console: File: https://localhost/check.js - Line 4 - Msg: CHECK plugins: [true,true]
+12-30 15:22:49.851  2119  2119 I Capacitor/Console: File: https://localhost/check.js - Line 4 - Msg: CHECK shot: home
+12-30 15:22:59.713  1498  2824 W gle.android.gms: Long monitor contention with owner [com.google.android.gms.chimera.container.intentoperation.GmsIntentOperationChimeraService-Executor] processing com.google.android.chimera.container.newmodules.NewModuleFinalizeHandler for action com.google.android.chimera.container.CHECK_MODULES_INIT (2745) at void vzd.run()(:com.google.android.gms@252635038@25.26.35 (260800-783060121):67) waiters=0 in void vzd.run() for 3.197s
+12-30 15:23:09.352  2119  2119 I Capacitor/Console: File: https://localhost/check.js - Line 4 - Msg: CHECK hand: [[253,698,92,127],[163,696,87,123],[68,698,92,127]]
+12-30 15:23:09.353  2119  2119 I Capacitor/Console: File: https://localhost/check.js - Line 4 - Msg: CHECK shot: game
+12-30 15:23:10.459  1498  2427 I WakefulBroadcastRcvr: Processing wakeful broadcast: com.google.android.gms.checkin.CHECKIN_START_ACTION
+12-30 15:23:10.478  1498  2991 I Checkin : [CheckinIntentOperation] onHandleIntent, Intent { act=com.google.android.gms.checkin.CHECKIN_START_ACTION cat=[targeted_intent_op_prefix:.checkin.CheckinIntentOperation] xflg=0x4 cmp=com.google.android.gms/.chimera.GmsIntentOperationService (has extras) }
+12-30 15:23:15.154  2119  2119 I Capacitor/Console: File: https://localhost/check.js - Line 4 - Msg: CHECK saved: true
+12-30 15:23:19.454  2119  2119 I Capacitor/Console: File: https://localhost/check.js - Line 4 - Msg: CHECK server: 200
+12-30 15:23:20.067  2119  2119 I Capacitor/Console: File: https://localhost/check.js - Line 4 - Msg: CHECK privacy: מדיניות פרטיות | בסרה
+12-30 15:23:20.706  2119  2119 I Capacitor/Console: File: https://localhost/check.js - Line 4 - Msg: CHECK terms: תנאי שימוש | בסרה
+12-30 15:23:21.283  2119  2119 I Capacitor/Console: File: https://localhost/check.js - Line 4 - Msg: CHECK accessibility: הצהרת נגישות | בסרה
+12-30 15:23:22.025  2119  2119 I Capacitor/Console: File: https://localhost/check.js - Line 4 - Msg: CHECK licenses: רישיונות קוד פתוח | בסרה
+12-30 15:23:22.770  2119  2119 I Capacitor/Console: File: https://localhost/check.js - Line 4 - Msg: CHECK support: תמיכה | בסרה
+12-30 15:23:24.267  1289  1289 D BootBroadcastReceiver: refresh periodic job from action=com.android.settings.battery.action.PERIODIC_JOB_RECHECK
+12-30 15:23:28.719  2119  2119 I Capacitor/Console: File: https://localhost/check.js - Line 4 - Msg: CHECK room code shown: true
+12-30 15:23:28.719  2119  2119 I Capacitor/Console: File: https://localhost/check.js - Line 4 - Msg: CHECK invite: https://wa.me/?text=בואו לשחק איתי בסרה! https://basra-card-game-orpin.vercel.app/#...
+12-30 15:23:28.719  2119  2119 I Capacitor/Console: File: https://localhost/check.js - Line 4 - Msg: CHECK shot: invite
+12-30 15:23:37.575  1498  2991 I WakefulBroadcastRcvr: Processing wakeful broadcast: com.google.android.gms.checkin.CHECKIN_START_ACTION
+12-30 15:23:37.831  1498  2989 I Checkin : [CheckinIntentOperation] onHandleIntent, Intent { act=com.google.android.gms.checkin.CHECKIN_START_ACTION cat=[targeted_intent_op_prefix:.checkin.CheckinIntentOperation] xflg=0x4 cmp=com.google.android.gms/.chimera.GmsIntentOperationService (has extras) }
+12-30 15:23:38.721  1498  1498 I WakefulBroadcastRcvr: Processing wakeful broadcast: com.google.android.gms.checkin.CHECKIN_START_ACTION
+12-30 15:23:38.965  2119  2119 I Capacitor/Console: File: https://localhost/check.js - Line 4 - Msg: CHECK back: asks
+12-30 15:23:43.602  2119  2119 I Capacitor/Console: File: https://localhost/check.js - Line 4 - Msg: CHECK back asks: true
+12-30 15:23:44.503  2119  2119 I Capacitor/Console: File: https://localhost/check.js - Line 4 - Msg: CHECK back: stays
+12-30 15:23:48.117  2119  2119 I Capacitor/Console: File: https://localhost/check.js - Line 4 - Msg: CHECK back stays: true
+12-30 15:23:52.575  2119  2119 I Capacitor/Console: File: https://localhost/check.js - Line 4 - Msg: CHECK back: closes rules
+12-30 15:23:55.375  2119  2119 I Capacitor/Console: File: https://localhost/check.js - Line 4 - Msg: CHECK back closes rules: true
+12-30 15:23:55.570  1498  2989 I Checkin : [CheckinIntentOperation] onHandleIntent, Intent { act=com.google.android.gms.checkin.CHECKIN_START_ACTION cat=[targeted_intent_op_prefix:.checkin.CheckinIntentOperation] xflg=0x4 cmp=com.google.android.gms/.chimera.GmsIntentOperationService (has extras) }
+12-30 15:23:56.576  2119  2119 I Capacitor/Console: File: https://localhost/check.js - Line 4 - Msg: CHECK tap: 284 950 839 2.625
+12-30 15:24:02.930  1498  1665 I WakefulBroadcastRcvr: Processing wakeful broadcast: com.google.android.gms.checkin.CHECKIN_START_ACTION
+12-30 15:24:02.935  1498  4217 I Checkin : [CheckinIntentOperation] onHandleIntent, Intent { act=com.google.android.gms.checkin.CHECKIN_START_ACTION cat=[targeted_intent_op_prefix:.checkin.CheckinIntentOperation] xflg=0x4 cmp=com.google.android.gms/.chimera.GmsIntentOperationService (has extras) }
+12-30 15:24:11.563  2119  2119 I Capacitor/Console: File: https://localhost/check.js - Line 4 - Msg: CHECK native: true
+12-30 15:24:11.564  2119  2119 I Capacitor/Console: File: https://localhost/check.js - Line 4 - Msg: CHECK origin: https://localhost
+12-30 15:24:11.565  2119  2119 I Capacitor/Console: File: https://localhost/check.js - Line 4 - Msg: CHECK insets: ["0px","0px",839,0,839]
+12-30 15:24:11.565  2119  2119 I Capacitor/Console: File: https://localhost/check.js - Line 4 - Msg: CHECK plugins: [true,true]
+12-30 15:24:11.568  2119  2119 I Capacitor/Console: File: https://localhost/check.js - Line 4 - Msg: CHECK shot: home
