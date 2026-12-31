@@ -1077,7 +1077,10 @@ function ModeSelector({ onSelect, saved, onContinue, onDiscard, onFriend, onCode
         </motion.button>
         {saved && (
           <div className="flex flex-wrap items-center justify-between gap-x-4 w-full mt-1.5 text-base" style={{ color: "rgba(251,245,230,.85)" }}>
-            <span>אתה {totalOf(saved.playerScore, saved.playerCaptured)}, המחשב {totalOf(saved.cpuScore, saved.cpuCaptured)}</span>
+            <p className="leading-snug">
+              <span className="block font-bold" style={{ color: C.linen }}>יש לך משחק שלא הסתיים</span>
+              <span className="block">נקודות: אתה {totalOf(saved.playerScore, saved.playerCaptured)}, המחשב {totalOf(saved.cpuScore, saved.cpuCaptured)}</span>
+            </p>
             <button onClick={onDiscard} className="py-1.5 font-bold underline underline-offset-4" style={{ color: C.straw }}>משחק חדש</button>
           </div>
         )}
