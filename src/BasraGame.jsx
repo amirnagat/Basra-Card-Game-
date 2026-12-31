@@ -1054,7 +1054,7 @@ function ModeSelector({ onSelect, saved, onContinue, onDiscard, onFriend, onCode
       </AnimatePresence>
 
       <h1 className="relative z-10 shrink-0" style={{ fontFamily: DISPLAY, color: C.straw, fontSize: "clamp(64px, min(25vw, 15dvh), 132px)", lineHeight: 1, marginTop: "4dvh" }}>בסרה</h1>
-      <p className="relative z-10 text-base sm:text-lg shrink-0" style={{ color: "rgba(251,245,230,.82)" }}>משחק הקלפים של שישי בערב</p>
+      <p className="relative z-10 text-base sm:text-lg shrink-0" style={{ color: "rgba(251,245,230,.82)" }}>משחק קלפים אתיופי</p>
 
       {/* The table, with a hand of cards on it */}
       <div className="relative flex-1 w-full flex items-center justify-center" style={{ minHeight: 130 }}>
