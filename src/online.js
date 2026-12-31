@@ -15,7 +15,7 @@ const saveRoom = (r) => { try { localStorage.setItem(KEY, JSON.stringify({ ...r,
 export const forgetRoom = () => { try { localStorage.removeItem(KEY); } catch { /* private mode */ } };
 
 // An invitation arrives as #code. Read it once and take it out of the address,
-// so it is not kept in history or sent to analytics.
+// so it is not kept in history.
 export const invitedCode = (() => {
   const code = window.location.hash.slice(1);
   if (!CODE.test(code)) return null;
