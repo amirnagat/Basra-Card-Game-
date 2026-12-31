@@ -15,6 +15,7 @@
     "@capacitor/share": "^9.0.3",
     "@fontsource-variable/assistant": "^6.0.0",
     "@fontsource/suez-one": "^6.0.0",
+    "@vercel/analytics": "^1.6.1",
     "framer-motion": "^11.0.0",
     "lucide-react": "^0.383.0",
     "react": "^18.2.0",
