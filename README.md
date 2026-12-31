@@ -1,4 +1,4 @@
-# 🃏 בסרה — Basra Card Game
+# 🃏 מלך הבסרה — Basra Card Game
 
 <div align="center">
 

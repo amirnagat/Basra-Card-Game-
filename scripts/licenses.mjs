@@ -24,8 +24,8 @@ writeFileSync("licenses.html", `<!DOCTYPE html>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="theme-color" content="#1a080c" />
-    <meta name="description" content="רישיונות הקוד הפתוח של משחק הקלפים בסרה." />
-    <title>רישיונות קוד פתוח | בסרה</title>
+    <meta name="description" content="רישיונות הקוד הפתוח של משחק הקלפים מלך הבסרה." />
+    <title>רישיונות קוד פתוח | מלך הבסרה</title>
     <link rel="icon" type="image/svg+xml" href="/icon.svg" />
     <link rel="stylesheet" href="/src/pages.css" />
   </head>

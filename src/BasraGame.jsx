@@ -1053,8 +1053,8 @@ function ModeSelector({ onSelect, saved, onContinue, onDiscard, onFriend, onCode
         {showInfo && <InfoModal onClose={() => setShowInfo(false)} />}
       </AnimatePresence>
 
-      <h1 className="relative z-10 shrink-0" style={{ fontFamily: DISPLAY, color: C.straw, fontSize: "clamp(64px, min(25vw, 15dvh), 132px)", lineHeight: 1, marginTop: "4dvh" }}>בסרה</h1>
-      <p className="relative z-10 text-base sm:text-lg shrink-0" style={{ color: "rgba(251,245,230,.82)" }}>משחק קלפים אתיופי</p>
+      <h1 className="relative z-10 shrink-0" style={{ fontFamily: DISPLAY, color: C.straw, fontSize: "clamp(46px, min(17vw, 11dvh), 108px)", lineHeight: 1, marginTop: "5dvh", whiteSpace: "nowrap" }}>מלך הבסרה</h1>
+      <p className="relative z-10 text-base sm:text-lg shrink-0" style={{ color: "rgba(251,245,230,.82)" }}>משחק קלפים בסגנון אתיופי</p>
 
       {/* The table, with a hand of cards on it */}
       <div className="relative flex-1 w-full flex items-center justify-center" style={{ minHeight: 130 }}>
@@ -1719,7 +1719,7 @@ function Game() {
             )}
           </AnimatePresence>
         </div>
-        <h1 className="absolute inset-x-0 text-center pointer-events-none" style={{ fontFamily: DISPLAY, fontSize: 24, color: C.straw }}>בסרה</h1>
+        <h1 className="absolute inset-x-0 text-center pointer-events-none" style={{ fontFamily: DISPLAY, fontSize: 22, color: C.straw }}>מלך הבסרה</h1>
         <div role="img" className="flex items-center gap-1.5 text-sm font-bold" style={{ color: C.linen, "--w": "22px" }} aria-label={`${game.deck.length} קלפים בקופה`}>
           <span>{game.deck.length}</span>
           <div style={{ width: 22, height: 31, borderRadius: 3, padding: 2, background: C.linen, boxShadow: `-2px 2px 0 #cdbf9d` }}>
