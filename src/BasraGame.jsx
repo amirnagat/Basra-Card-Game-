@@ -818,7 +818,7 @@ function InfoModal({ onClose }) {
           <section>
             <h3 className="text-[#e3ad4a] font-bold text-sm mb-1.5 flex items-center gap-1.5">בסרה</h3>
             <p className="text-white/85 text-sm leading-relaxed">
-              אם לכדת את <span className="text-white font-semibold">כל הקלפים על השולחן</span> בבת אחת — זה <span className="text-[#e3ad4a] font-semibold">בסרה</span>! מקבלים ‎+10 נקודות מיד. מלכה ומלך לא מנקים את השולחן, אבל אם יש על השולחן רק מלכה ולקחת אותה עם מלכה, או רק מלך ולקחת אותו עם מלך — זו בסרה. ג'וקר אף פעם לא עושה בסרה. שתי בסרות ברצף מדליקות אש על המסך. כל בסרה מסומנת על השולחן, בצד של מי שעשה אותה, בקלף הפוך שמונח לרוחב.
+              אם לכדת את <span className="text-white font-semibold">כל הקלפים על השולחן</span> בבת אחת, לפי ערך או לפי סכום — זה <span className="text-[#e3ad4a] font-semibold">בסרה</span>! מקבלים ‎+10 נקודות מיד. מלכה ומלך לא מנקים את השולחן, אבל אם יש על השולחן רק מלכה ולקחת אותה עם מלכה, או רק מלך ולקחת אותו עם מלך — זו בסרה. ג'וקר אף פעם לא עושה בסרה. שתי בסרות ברצף מדליקות אש על המסך. כל בסרה מסומנת על השולחן, בצד של מי שעשה אותה, בקלף הפוך שמונח לרוחב.
             </p>
           </section>
 
