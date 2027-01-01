@@ -1,0 +1,91 @@
+# Builds the iPhone app for the App Store and uploads it to App Store Connect (TestFlight).
+# Runs on a push to the ios-release branch. Without the four secrets it only builds and checks the app.
+# Nothing reaches the public from here: releasing is a button in App Store Connect.
+#
+# Secrets: APPLE_TEAM_ID, ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY (the full text of the .p8 file, Admin role).
+# Apple signs the app on its own servers, so no certificate is kept here.
+name: iPhone release
+on:
+  workflow_dispatch:
+  push:
+    branches: [ios-release]
+permissions:
+  contents: read
+concurrency:
+  group: ios-release
+jobs:
+  release:
+    runs-on: macos-26 # Xcode 26; move to Xcode 27 before April 2027 (Apple requirement)
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 24
+      - name: Web files
+        run: |
+          npm ci && npm run build
+          cd app && npm ci && npx cap sync ios
+      - name: Build the app
+        run: |
+          set -o pipefail
+          VERSION=$(node -p "require('./app/package.json').version")
+          cd app/ios/App
+          # Not signed here: a fresh Mac has no certificate. Apple signs it in the upload step.
+          xcodebuild -project App.xcodeproj -scheme App -configuration Release -destination 'generic/platform=iOS' \
+            -archivePath "$RUNNER_TEMP/App.xcarchive" MARKETING_VERSION="$VERSION" \
+            CURRENT_PROJECT_VERSION="${{ github.run_number }}.${{ github.run_attempt }}" CODE_SIGNING_ALLOWED=NO archive \
+            2>&1 | tee "$RUNNER_TEMP/build.log" | tail -25 \
+            || { grep -E "error:" "$RUNNER_TEMP/build.log" | head -5 | sed 's/^/::error::/'; exit 1; }
+      - name: Check the app
+        run: |
+          APP="$RUNNER_TEMP/App.xcarchive/Products/Applications/App.app"
+          get() { /usr/libexec/PlistBuddy -c "Print :$1" "$APP/Info.plist"; }
+          bad() { echo "::error::$1"; exit 1; }
+          [ "$(get CFBundleIdentifier)" = com.amirnagat.basra ] || bad "wrong app id"
+          [ "$(get CFBundleDisplayName)" = "מלך הבסרה" ] || bad "wrong name"
+          [ "$(get ITSAppUsesNonExemptEncryption)" = false ] || bad "encryption answer is missing"
+          [ "$(lipo -archs "$APP/App")" = arm64 ] || bad "not a device build"
+          [ -f "$APP/Assets.car" ] && get CFBundleIcons:CFBundlePrimaryIcon:CFBundleIconName >/dev/null || bad "no icon"
+          [ -d "$APP/Base.lproj/LaunchScreen.storyboardc" ] || bad "no launch screen"
+          for f in index privacy terms accessibility support licenses; do [ -s "$APP/public/$f.html" ] || bad "$f.html is missing"; done
+          [ ! -e "$APP/public/check.js" ] || bad "test code inside the app"
+          echo "::notice::$(get CFBundleDisplayName) $(get CFBundleShortVersionString) ($(get CFBundleVersion)), iOS $(get MinimumOSVersion)+, SDK $(get DTSDKName), $(du -sh "$APP" | cut -f1 | tr -d ' '), privacy manifests: $(find "$APP" -name PrivacyInfo.xcprivacy | wc -l | tr -d ' ')"
+      - name: Upload to App Store Connect
+        env:
+          TEAM: ${{ secrets.APPLE_TEAM_ID }}
+          KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ISSUER: ${{ secrets.ASC_ISSUER_ID }}
+          KEY: ${{ secrets.ASC_KEY }}
+        run: |
+          if [ -z "$TEAM" ] || [ -z "$KEY_ID" ] || [ -z "$ISSUER" ] || [ -z "$KEY" ]; then
+            echo "::notice::Not uploaded: the Apple keys are not set yet"; exit 0
+          fi
+          if [ "${{ github.event.repository.private }}" != true ]; then
+            echo "::error::Not uploaded: make the repository private first"; exit 1
+          fi
+          set -o pipefail
+          umask 077
+          trap 'rm -f "$RUNNER_TEMP/key.p8"' EXIT
+          printf '%s\n' "$KEY" > "$RUNNER_TEMP/key.p8"
+          cat > "$RUNNER_TEMP/export.plist" <<PLIST
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0"><dict>
+            <key>method</key><string>app-store-connect</string>
+            <key>destination</key><string>upload</string>
+            <key>signingStyle</key><string>automatic</string>
+            <key>teamID</key><string>$TEAM</string>
+            <key>manageAppVersionAndBuildNumber</key><false/>
+            <key>uploadSymbols</key><true/>
+          </dict></plist>
+          PLIST
+          plutil -lint "$RUNNER_TEMP/export.plist"
+          xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/App.xcarchive" -exportPath "$RUNNER_TEMP/export" \
+            -exportOptionsPlist "$RUNNER_TEMP/export.plist" -allowProvisioningUpdates \
+            -authenticationKeyPath "$RUNNER_TEMP/key.p8" -authenticationKeyID "$KEY_ID" -authenticationKeyIssuerID "$ISSUER" \
+            2>&1 | tee "$RUNNER_TEMP/upload.log" | tail -25 \
+            || { grep -E "error:" "$RUNNER_TEMP/upload.log" | head -5 | sed 's/^/::error::/'; exit 1; }
+          echo "::notice::Uploaded. It appears in TestFlight after Apple finishes processing it"
